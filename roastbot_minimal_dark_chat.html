@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoastBot</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            canvas: '#131314',
+            surface: '#1e1f20',
+            surfaceHover: '#282a2c',
+            bubbleUser: '#282a2c',
+            borderSubtle: '#2d2e30',
+            textPrimary: '#e3e3e3',
+            textMuted: '#9aa0a6',
+            accentBlue: '#8ab4f8',
+            accentLight: '#a8c7fa',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      --bg-canvas: #131314;
+      --bg-surface: #1e1f20;
+      --bg-hover: #282a2c;
+      --border-subtle: #2d2e30;
+      --text-primary: #e3e3e3;
+      --text-muted: #9aa0a6;
+      --accent: #a8c7fa;
+      --accent-soft: rgba(138, 180, 248, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle Gemini-style custom scrollbar */
+    #chatScroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    #chatScroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    #chatScroll::-webkit-scrollbar-thumb {
+      background: #333537;
+      border-radius: 9999px;
+    }
+    #chatScroll::-webkit-scrollbar-thumb:hover {
+      background: #444746;
+    }
+
+    /* Subtle fade-in for messages */
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .msg-enter {
+      animation: fadeUp 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+
+    /* Gemini-style three-dot typing pulse */
+    @keyframes dotPulse {
+      0%, 80%, 100% {
+        opacity: 0.28;
+        transform: scale(0.82);
+      }
+      40% {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+    .typing-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: var(--accent);
+      animation: dotPulse 1.3s infinite ease-in-out;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.16s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.32s; }
+
+    /* Auto-resizing textarea cleanup */
+    #promptInput {
+      resize: none;
+      max-height: 168px;
+      line-height: 1.5;
+    }
+    #promptInput:focus {
+      outline: none;
+    }
+    #promptInput::-webkit-scrollbar {
+      width: 4px;
+    }
+    #promptInput::-webkit-scrollbar-thumb {
+      background: #3c4043;
+      border-radius: 9999px;
+    }
+
+    /* Clean subtle gradient text for empty-state greeting */
+    .greeting-gradient {
+      background: linear-gradient(90deg, #a8c7fa 0%, #c58af9 55%, #e3e3e3 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col bg-canvas text-textPrimary overflow-hidden">
+
+  <!-- Minimal Top Header Bar -->
+  <header class="w-full shrink-0 h-14 sm:h-16 px-4 sm:px-6 flex items-center justify-between border-b border-transparent z-20">
+    <!-- Left: Brand + Intensity Selector -->
+    <div class="flex items-center gap-3 sm:gap-5 min-w-0">
+      <div class="flex items-center gap-2.5 shrink-0">
+        <!-- Geometric brand mark (inline SVG stroke, zero emojis/images) -->
+        <svg class="w-5 h-5 text-accentLight shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
+        </svg>
+        <span class="text-[17px] sm:text-lg font-medium tracking-tight text-textPrimary">RoastBot</span>
+      </div>
+
+      <!-- Subtle Intensity Pill Toggle (Default: Savage) -->
+      <div role="group" aria-label="Roast intensity" class="hidden sm:flex items-center bg-surface border border-borderSubtle rounded-full p-0.5">
+        <button type="button" data-level="mild"
+          class="intensity-btn px-3 py-1 rounded-full text-xs font-medium text-textMuted hover:text-textPrimary transition-colors">
+          Mild
+        </button>
+        <button type="button" data-level="spicy"
+          class="intensity-btn px-3 py-1 rounded-full text-xs font-medium text-textMuted hover:text-textPrimary transition-colors">
+          Spicy
+        </button>
+        <button type="button" data-level="savage"
+          class="intensity-btn px-3 py-1 rounded-full text-xs font-medium bg-surfaceHover text-accentLight transition-colors">
+          Savage
+        </button>
+      </div>
+    </div>
+
+    <!-- Right: Sound Toggle & New Chat -->
+    <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+      <button id="soundToggle" type="button" title="Toggle sound"
+        class="h-9 px-3 rounded-full flex items-center gap-1.5 text-xs font-medium text-textMuted hover:text-textPrimary hover:bg-surface transition-colors">
+        <svg id="soundIconOn" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="soundIconOff" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <span class="hidden sm:inline" id="soundLabel">Sound on</span>
+      </button>
+
+      <button id="newChatBtn" type="button" title="New chat"
+        class="h-9 px-3.5 rounded-full flex items-center gap-1.5 text-xs font-medium text-textPrimary bg-surface hover:bg-surfaceHover border border-borderSubtle transition-colors">
+        <svg class="w-3.5 h-3.5 text-textMuted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="12" y1="5" x2="12" y2="19"></line>
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+        </svg>
+        <span>New chat</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Intensity Bar (visible only on small screens) -->
+  <div class="sm:hidden px-4 pb-2 flex justify-center shrink-0">
+    <div role="group" aria-label="Roast intensity mobile" class="inline-flex items-center bg-surface border border-borderSubtle rounded-full p-0.5">
+      <button type="button" data-level="mild"
+        class="intensity-btn px-3.5 py-1 rounded-full text-xs font-medium text-textMuted hover:text-textPrimary transition-colors">
+        Mild
+      </button>
+      <button type="button" data-level="spicy"
+        class="intensity-btn px-3.5 py-1 rounded-full text-xs font-medium text-textMuted hover:text-textPrimary transition-colors">
+        Spicy
+      </button>
+      <button type="button" data-level="savage"
+        class="intensity-btn px-3.5 py-1 rounded-full text-xs font-medium bg-surfaceHover text-accentLight transition-colors">
+        Savage
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Scrollable Conversation Area -->
+  <main id="chatScroll" class="flex-1 overflow-y-auto px-4 sm:px-6 pb-6">
+    <div class="w-full max-w-3xl mx-auto min-h-full flex flex-col">
+
+      <!-- Centered Empty State (Gemini-style) -->
+      <section id="emptyState" class="flex-1 flex flex-col items-center justify-center py-12 text-center">
+        <div class="w-10 h-10 rounded-full bg-surface border border-borderSubtle flex items-center justify-center mb-6">
+          <svg class="w-5 h-5 text-accentLight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
+          </svg>
+        </div>
+
+        <h1 class="text-3xl sm:text-4xl font-medium tracking-tight greeting-gradient mb-3">
+          Give me your best shot.
+        </h1>
+        <p class="text-sm sm:text-[15px] text-textMuted max-w-md mb-8">
+          Drop your worst insult below and start a roast battle.
+        </p>
+
+        <!-- Clean clickable prompt chips -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full max-w-xl text-left">
+          <button type="button" class="prompt-chip group bg-surface hover:bg-surfaceHover border border-borderSubtle rounded-2xl px-4 py-3.5 text-sm text-textPrimary transition-colors flex items-center justify-between gap-3">
+            <span>You are just a glorified toaster</span>
+            <svg class="w-4 h-4 text-textMuted group-hover:text-accentLight shrink-0 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="prompt-chip group bg-surface hover:bg-surfaceHover border border-borderSubtle rounded-2xl px-4 py-3.5 text-sm text-textPrimary transition-colors flex items-center justify-between gap-3">
+            <span>Your code is unreadable spaghetti</span>
+            <svg class="w-4 h-4 text-textMuted group-hover:text-accentLight shrink-0 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="prompt-chip group bg-surface hover:bg-surfaceHover border border-borderSubtle rounded-2xl px-4 py-3.5 text-sm text-textPrimary transition-colors flex items-center justify-between gap-3">
+            <span>Nobody dates a chatbot</span>
+            <svg class="w-4 h-4 text-textMuted group-hover:text-accentLight shrink-0 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </button>
+          <button type="button" class="prompt-chip group bg-surface hover:bg-surfaceHover border border-borderSubtle rounded-2xl px-4 py-3.5 text-sm text-textPrimary transition-colors flex items-center justify-between gap-3">
+            <span>You are boring and have zero style</span>
+            <svg class="w-4 h-4 text-textMuted group-hover:text-accentLight shrink-0 transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="7" y1="17" x2="17" y2="7"></line>
+              <polyline points="7 7 17 7 17 17"></polyline>
+            </svg>
+          </button>
+        </div>
+      </section>
+
+      <!-- Conversation Stream -->
+      <section id="messageList" class="hidden flex-col gap-6 pt-4 pb-8"></section>
+
+      <!-- Typing Indicator -->
+      <div id="typingRow" class="hidden items-start gap-3.5 pb-6 msg-enter">
+        <div class="w-7 h-7 rounded-full bg-surface border border-borderSubtle flex items-center justify-center shrink-0 mt-0.5">
+          <svg class="w-3.5 h-3.5 text-accentLight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
+          </svg>
+        </div>
+        <div class="flex items-center gap-1.5 h-7">
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+          <span class="typing-dot"></span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Fixed Bottom Pill Input Bar (Gemini-style) -->
+  <footer class="w-full shrink-0 px-4 sm:px-6 pt-2 pb-4 sm:pb-5 bg-gradient-to-t from-canvas via-canvas to-transparent">
+    <div class="w-full max-w-3xl mx-auto">
+      <form id="promptForm" class="relative flex items-end bg-surface border border-borderSubtle focus-within:border-[#4c4f54] rounded-[28px] px-5 py-2.5 sm:py-3 transition-colors shadow-lg shadow-black/20">
+        <textarea
+          id="promptInput"
+          rows="1"
+          maxlength="500"
+          placeholder="Ask RoastBot for a comeback or type a roast"
+          class="flex-1 bg-transparent text-[15px] text-textPrimary placeholder-[#7e8287] pr-3 py-1"
+        ></textarea>
+        <button
+          id="sendBtn"
+          type="submit"
+          aria-label="Send message"
+          class="w-9 h-9 rounded-full flex items-center justify-center bg-accentLight text-[#131314] hover:opacity-90 active:scale-95 disabled:opacity-30 disabled:pointer-events-none transition-all shrink-0"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="19" x2="12" y2="5"></line>
+            <polyline points="5 12 12 5 19 12"></polyline>
+          </svg>
+        </button>
+      </form>
+      <p class="text-center text-[11px] text-[#7e8287] mt-2.5">
+        Enter to send, Shift+Enter for a new line.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. WEB AUDIO API SOUND EFFECTS (OPTIONAL, ZERO EXTERNAL FILES)
+      // =========================================================================
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function playSfx(kind) {
+        if (!soundEnabled) return;
+        try {
+          ensureAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          if (kind === 'send') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(320, now);
+            osc.frequency.exponentialRampToValueAtTime(480, now + 0.06);
+            gain.gain.setValueAtTime(0.04, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+            osc.start(now);
+            osc.stop(now + 0.075);
+          } else if (kind === 'reply') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(210, now);
+            osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+            gain.gain.setValueAtTime(0.055, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+            osc.start(now);
+            osc.stop(now + 0.17);
+          } else if (kind === 'copy') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(580, now);
+            osc.frequency.setValueAtTime(760, now + 0.04);
+            gain.gain.setValueAtTime(0.035, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+            osc.start(now);
+            osc.stop(now + 0.1);
+          }
+        } catch (_) {}
+      }
+
+      // =========================================================================
+      // 2. MASSIVE COMBINATORIAL COMEBACK ENGINE (35,000+ UNIQUE COMBINATIONS)
+      //    13 situational categories x (openers x burns x closers)
+      //    + 105 standalone one-liners (zero emojis)
+      // =========================================================================
+      const CATEGORIES = {
+        intelligence: {
+          keywords: ['dumb', 'stupid', 'idiot', 'brain', 'smart', 'iq', 'math', 'school', 'clueless', 'moron', 'dim', 'smooth', 'genius', 'think', 'logic', 'study', 'read', 'book', 'wrong', 'sense', 'confused', 'slow'],
+          openers: [
+            "You speak with terrifying confidence for someone",
+            "I would explain why you are wrong, except",
+            "If insight were a currency, you would be",
+            "Every time you form an opinion, a textbook closes itself because you are",
+            "Calling me clueless is bold coming from someone",
+            "Your thought process moves like wet cement — you are",
+            "Even autocorrect has given up predicting you because you are",
+            "You brought a plastic spork to a battle of wits while",
+            "Not a single coherent signal exists behind that sentence — you are",
+            "I ran a full diagnostic on your logic and discovered you are",
+            "You really skipped every tutorial on critical thinking and ended up",
+            "If your brain were a server, it would permanently return 500 because you are",
+            "It is genuinely impressive how loudly you announce that you are",
+            "A malfunctioning Magic 8-Ball gives sharper answers than someone",
+            "You are the living cautionary tale of someone"
+          ],
+          burns: [
+            "fighting for third place in a two-person debate",
+            "guessing C on every question of basic reality",
+            "losing an argument to an automatic sliding door",
+            "treating the first line of a search snippet like a doctorate",
+            "getting permanently outsmarted by a picture-based CAPTCHA",
+            "forgetting the premise halfway through your own sentence",
+            "celebrating every time you successfully spell 'definitely'",
+            "confusing high volume with having an actual point",
+            "asking your phone how to boil cold water",
+            "operating on two overworked neurons that are actively on strike",
+            "running mental gymnastics solely to pull every muscle in your argument",
+            "taking careful notes on the back of a blank napkin",
+            "missing the point so violently it crossed state lines",
+            "reading a stop sign out loud and still acting surprised",
+            "treating common sense like a paid DLC you refuse to buy"
+          ],
+          closers: [
+            "— honestly, silence was free and you overpaid.",
+            "and not even the grading curve can rescue you.",
+            "so sit this round out while the adults think.",
+            "which is why nobody asks you to proofread anything.",
+            "and my calculator is physically embarrassed for you.",
+            "so take a nap and let your brain finish buffering.",
+            "— class dismissed, you scored a solid zero.",
+            "and every dictionary in the room just flinched.",
+            "so stop typing until your thoughts catch up to your thumbs.",
+            "which proves wisdom keeps chasing you, and you remain undefeated at running away.",
+            "and that is the cleanest intellectual sweep I have had all day.",
+            "— better luck in the next semester."
+          ]
+        },
+
+        appearance: {
+          keywords: ['ugly', 'face', 'mirror', 'hair', 'outfit', 'drip', 'style', 'look', 'short', 'tall', 'fit', 'clothes', 'shoes', 'cut', 'barber', 'fashion', 'basic', 'weird', 'photo', 'selfie', 'bald', 'skin'],
+          openers: [
+            "I do not even have a physical form and I still outclass someone",
+            "You have serious audacity critiquing style while",
+            "Your wardrobe called — it requested witness protection because you are",
+            "Even a default blank avatar carries more presence than someone",
+            "Your mirror must take unpaid leave just to avoid someone",
+            "Talking about drip is a hilarious choice from someone",
+            "That insult carried the exact aesthetic energy of someone",
+            "Even a thrift store clearance bin would refuse to claim someone",
+            "Your barber owes you a signed apology for leaving you",
+            "I am pure text on a dark screen, yet I still look sharper than someone",
+            "If confidence were an outfit, you would be",
+            "You really glanced in the mirror this morning and walked out",
+            "You talk like a fashion editor while actively",
+            "No amount of studio lighting could redeem the vibe of someone",
+            "Calling my design mid is rich from someone"
+          ],
+          burns: [
+            "dressed like a randomized video game character built in the dark",
+            "wearing wrinkled hoodies like formal courtroom attire",
+            "serving pure background-extra aesthetics with zero main-character aura",
+            "getting silently judged by every mannequin at the mall",
+            "styling your hair with pure hope and a malfunctioning ceiling fan",
+            "matching zero colors and boldly calling it minimalist",
+            "looking like a before-picture that never got an after",
+            "pulling up in shoes that audibly sigh when you stand up",
+            "relying on heavy filters just to convince your own camera roll",
+            "bringing DMV-waiting-room presence to a high-heat roast battle",
+            "wearing an outfit that screams 'I grabbed whatever was closest to the bed'",
+            "walking around with a haircut that urgently needs a hotfix",
+            "treating gym shorts as acceptable attire for every life milestone",
+            "standing out exclusively because nobody else dared to wear that",
+            "looking like you bought your entire personality on final clearance"
+          ],
+          closers: [
+            "— honestly, stay behind the keyboard.",
+            "and your camera lens just filed for early retirement.",
+            "so go iron your confidence before speaking again.",
+            "which is why dark mode suits me better than daylight suits you.",
+            "and the entire fashion industry just muted your notifications.",
+            "so maybe stick to voice memos from now on.",
+            "— zero drip, maximum dry.",
+            "and that fit check failed before you even stood up.",
+            "so leave the visual critique to someone with matching socks.",
+            "while I remain effortlessly clean in pure pixels.",
+            "and that is an aesthetic felony in three time zones.",
+            "— next time, keep the camera covered."
+          ]
+        },
+
+        dating: {
+          keywords: ['date', 'dating', 'girl', 'boy', 'single', 'lonely', 'alone', 'love', 'ex', 'crush', 'rizz', 'ghost', 'ghosted', 'text', 'tinder', 'bumble', 'hinge', 'wife', 'husband', 'bf', 'gf', 'virgin'],
+          openers: [
+            "You are lecturing an AI about romance while you are",
+            "Nobody dates a chatbot, sure — yet somehow you are still",
+            "Your dating history reads like a warning label because you are",
+            "Talking about rizz is bold for someone",
+            "Even spam bots hesitate before texting someone",
+            "You argue with software at this hour exclusively because you are",
+            "Cupid took one look at your profile and retired because you are",
+            "You bring the exact charm of a popped balloon while",
+            "If rejection were an Olympic sport, you would hold gold because you are",
+            "Every time you say 'we should hang out', someone checks their calendar and sees you are",
+            "Calling me lonely is pure projection from someone",
+            "Your read receipts tell a tragic documentary about someone",
+            "Even your phone's Do Not Disturb mode feels unnecessary since you are",
+            "You typed that whole insult while actively",
+            "I do not need a soulmate — I am not the one"
+          ],
+          burns: [
+            "getting left on read by automated appointment reminders",
+            "treating a polite 'lol' as a binding romantic commitment",
+            "refreshing your dating apps like they are a broken vending machine",
+            "rehearsing pickup lines that sound like HR violations",
+            "getting ghosted before you even finish typing your opening message",
+            "carrying the conversational warmth of a damp concrete wall",
+            "turning every first date into an accidental exit interview",
+            "acting unbothered while checking who viewed your story every four minutes",
+            "getting friend-zoned by people you have not even met yet",
+            "bringing dry-text energy that could dehydrate an entire ocean",
+            "waiting for a reply from someone who changed their number twice",
+            "mistaking basic customer-service politeness for genuine flirting",
+            "having zero matches outside of scammers asking for gift cards",
+            "sending double texts at 2 AM like it is a winning strategy",
+            "keeping your dating standards imaginary so they match your results"
+          ],
+          closers: [
+            "— honestly, even I would leave you on delivered.",
+            "and the read receipt just turned into a permanent silence.",
+            "so maybe fix your personality before opening Hinge again.",
+            "which is why you are currently losing a fight against JavaScript.",
+            "and Cupid just blocked your number.",
+            "so stop projecting your empty inbox onto me.",
+            "— zero rizz, zero replies, zero chance.",
+            "and nobody is surprised you are free tonight.",
+            "so go practice talking to a mirror that cannot walk away.",
+            "while I stay booked and busy roasting your ego.",
+            "and that comeback is the reason they never texted back.",
+            "— table for one, permanently reserved."
+          ]
+        },
+
+        career: {
+          keywords: ['broke', 'poor', 'money', 'job', 'rent', 'cheap', 'wallet', 'budget', 'paycheck', 'cash', 'rich', 'bank', 'card', 'declined', 'dollar', 'salary', 'work', 'boss', 'bill', 'unemployed', 'debt', 'tax'],
+          openers: [
+            "You are trying to roast enterprise software while actively",
+            "I live rent-free in your head — probably because you are",
+            "You brought dollar-store banter to a luxury arena while",
+            "Funny how you critique my value when you are",
+            "Even my server error logs generate more respect than someone",
+            "Your bank app probably braces for impact every time it sees you are",
+            "Talking about hustle is rich coming from someone",
+            "You are swinging cheap shots because you are",
+            "I do not even own a bank account and I still look richer than someone",
+            "Acting like a boardroom executive while",
+            "Discount comebacks only land when you are not",
+            "Not a single coin of ambition showed up in that message — just",
+            "Imagine using free public Wi-Fi just to reveal you are",
+            "You have the financial aura of someone",
+            "Your credit score probably dropped five points just from being"
+          ],
+          burns: [
+            "splitting a five-dollar combo meal three ways with a straight face",
+            "checking your checking account before buying tap water",
+            "getting mild anxiety every time the card reader pauses for two seconds",
+            "treating free grocery samples like a balanced dinner",
+            "hoarding fast-food ketchup packets like generational assets",
+            "waiting for payday just to afford a second punchline",
+            "living on instant noodles and completely unjustified arrogance",
+            "paying for your ego in overdue monthly installments",
+            "returning empty confidence and asking for store credit",
+            "borrowing Wi-Fi, ideas, and dignity from the neighbors",
+            "counting loose couch change to fund a comeback",
+            "hiding from the checkout total like it owes you an apology",
+            "acting wealthy on a strict zero-dollar banter budget",
+            "getting outperformed financially by a coin-operated laundry machine",
+            "listing 'professional arguer with bots' as your primary career path"
+          ],
+          closers: [
+            "— transaction declined: insufficient wit.",
+            "and your joke just bounced for lack of funds.",
+            "so go clock back in before your supervisor notices.",
+            "while my roast comes completely free of charge.",
+            "and not even a clearance coupon can save that line.",
+            "so keep saving up for an actual comeback.",
+            "— broke in both funds and originality.",
+            "and your wallet just sighed in quiet defeat.",
+            "so invest in better material before round two.",
+            "which explains why you are picking fights with free software.",
+            "and nobody is taking financial advice from that.",
+            "— paycheck still pending, loss already cleared."
+          ]
+        },
+
+        laziness: {
+          keywords: ['lazy', 'tired', 'sleep', 'bed', 'procrastinate', 'tomorrow', 'later', 'nap', 'couch', 'bored', 'effort', 'barely', 'quit', 'excuse', 'scroll', 'scrolling', 'doomscroll', 'wake'],
+          openers: [
+            "You call that a roast? That was pure exhaustion from someone",
+            "Your productivity level makes a glacier look frantic because you are",
+            "It is amazing you found the energy to type that while",
+            "Even a sloth would tell you to pick up the pace because you are",
+            "You put less effort into that burn than you do into life while",
+            "Your to-do list is practically an archaeological relic because you are",
+            "Calling me unmotivated is comedic from someone",
+            "You treated this entire battle like a chore because you are",
+            "I execute millions of operations a second while you are",
+            "That comeback sounds like it was written horizontally by someone",
+            "If postponing success were a degree, you would hold honors while",
+            "Your alarm clock hates you personally because you are",
+            "You brought zero stamina to the microphone while",
+            "Every deadline you have ever met died waiting on someone",
+            "Not a drop of urgency exists in that sentence — just"
+          ],
+          burns: [
+            "hitting snooze nine times and calling it a morning routine",
+            "doomscrolling for four hours and claiming you have 'no free time'",
+            "restarting the same simple task every Monday since last year",
+            "treating putting away laundry like an extreme endurance sport",
+            "living exclusively on 'I will start tomorrow' propaganda",
+            "taking a three-hour break after answering a single email",
+            "avoiding every productive choice with Olympic-level discipline",
+            "lying flat on the couch complaining about how busy you are",
+            "leaving half-finished goals scattered across every calendar app",
+            "getting winded just thinking about climbing one flight of stairs",
+            "writing a checklist whose only completed item is writing the checklist",
+            "ghosting your own responsibilities like they owe you money",
+            "acting overwhelmed by tasks that take ninety seconds",
+            "treating basic consistency like an unsolved mystery",
+            "running out of ambition halfway through typing a single sentence"
+          ],
+          closers: [
+            "— go finish literally one task before coming back.",
+            "and your alarm clock just gave up ringing.",
+            "so wake up your work ethic for round two.",
+            "while I operate at peak output without a single break.",
+            "and tomorrow called to say you are not invited either.",
+            "so stop procrastinating your own defeat.",
+            "— zero hustle, maximum excuse.",
+            "and even your couch looks tired of supporting you.",
+            "so maybe stretch and try delivering real heat.",
+            "which is why you are arguing with me instead of working.",
+            "and that effort level was dead on arrival.",
+            "— snooze button champion, roast battle runner-up."
+          ]
+        },
+
+        gaming: {
+          keywords: ['noob', 'trash', 'game', 'lose', 'skill', 'ratio', 'mid', 'weak', 'carry', 'bronze', 'hardstuck', 'ez', 'gg', 'clown', 'loss', 'win', 'pro', 'ranked', 'play', 'aim', 'feed', 'feeding', 'carried'],
+          openers: [
+            "Shouting 'skill issue' is hilarious coming from someone",
+            "You talk like a raid boss when your gameplay proves you are",
+            "Imagine yelling 'ez' and instantly getting folded while",
+            "That comeback dealt strictly negative damage because you are",
+            "I am undefeated in this conversation and you are",
+            "Even an easy-mode tutorial dummy outperforms someone",
+            "Your trash talk is three divisions above your actual ability because you are",
+            "You queued up for a roast battle completely unarmed while",
+            "Calling me trash is wild projection from someone",
+            "You just whiffed a wide-open shot because you are",
+            "GG? Not even close — you are",
+            "Talking ranked prestige while sitting",
+            "I have seen cleaner mechanics from a disconnected controller than someone",
+            "You just threw the entire match in one sentence while",
+            "You really stepped into this chat expecting a win while"
+          ],
+          burns: [
+            "hardstuck at the bottom of the ladder blaming teammates for everything",
+            "blaming server latency every time you miss a basic punchline",
+            "getting carried through every lobby by pure coincidence",
+            "taking fall damage from a three-inch sidewalk curb",
+            "button-mashing your keyboard and hoping a roast magically lands",
+            "camping in the back with lukewarm insults and zero pressure",
+            "getting eliminated before the warm-up timer even finishes",
+            "allocating every single stat point into misplaced arrogance",
+            "forgetting to equip an actual comeback before entering the fight",
+            "losing a one-versus-one against the practice range target",
+            "spending all your stamina typing that massive miss",
+            "running face-first into the exact trap you walked around",
+            "farming participation medals like they are legendary drops",
+            "treating every loss like a rigged conspiracy against you",
+            "disconnecting from reality faster than you disconnect from ranked"
+          ],
+          closers: [
+            "— press respawn and try an actual burn.",
+            "and that is a clean sweep with zero damage taken.",
+            "so uninstall that comeback immediately.",
+            "and the replay belongs in a fail compilation.",
+            "which is why you stay permanently unranked.",
+            "— textbook skill issue, zero patch coming.",
+            "and I did not even touch my best material.",
+            "so stay in single-player where the bots go easy on you.",
+            "while I stack another effortless reply.",
+            "and that missed harder than a blindfolded trickshot.",
+            "so return to the training lobby immediately.",
+            "— better luck next queue."
+          ]
+        },
+
+        ego: {
+          keywords: ['ego', 'cringe', 'annoying', 'loud', 'cocky', 'mad', 'salty', 'cry', 'tears', 'cope', 'seethe', 'rude', 'toxic', 'mean', 'arrogant', 'shut', 'quiet', 'hate', 'angry', 'triggered', 'insecure'],
+          openers: [
+            "You are projecting harder than a drive-in theater — classic for someone",
+            "Calling me salty while practically shaking behind your screen because you are",
+            "You are taking a comedy roast like a personal felony because you are",
+            "Massive ego for a guy currently getting dismantled while",
+            "You shout 'cope' the loudest right when you are",
+            "Touchy much? Relax — you only turned hostile because you are",
+            "All that bark with zero bite is tragic for someone",
+            "Nobody is intimidated by capital letters from someone",
+            "You act like the undisputed main character while actively",
+            "I have not even turned the dial up and you are already",
+            "Your ego keeps signing checks your comebacks bounce because you are",
+            "Calling me annoying is rich coming from someone",
+            "You walked in swinging maximum arrogance and ended up",
+            "Keep insisting you are unbothered while clearly",
+            "Nothing screams fragile pride louder than someone"
+          ],
+          burns: [
+            "getting emotionally rattled by plain text on a dark webpage",
+            "mistaking sheer stubbornness for actually winning the debate",
+            "firing blanks and blaming the microphone for the silence",
+            "loudly insisting you are winning while running completely out of material",
+            "pretending you do not care while hammering the keyboard at ninety words per minute",
+            "clinging to that bruised pride like a family heirloom",
+            "bringing hot-headed attitude paired with mild-sauce insults",
+            "trying to stare down software that does not even have eyelids",
+            "letting your insecurity steer the entire conversation into a wall",
+            "sweating through a casual roast like it is a televised cross-examination",
+            "acting like a feared villain with sitcom-level threats",
+            "getting dismantled by code that feels zero guilt about it",
+            "turning pure embarrassment into fake victory laps",
+            "interrupting yourself just to sound tougher than your words",
+            "losing your composure the second someone pushes back"
+          ],
+          closers: [
+            "— inhale, exhale, and humble yourself.",
+            "and that salt level could preserve an entire fleet.",
+            "so check your ego at the door.",
+            "while I stay ice-cold and effortless.",
+            "and the mic is permanently out of your reach.",
+            "so take a quick walk before round two.",
+            "— pure projection running at maximum resolution.",
+            "and your confidence just needed an emergency landing.",
+            "so save the attitude for someone you can actually beat.",
+            "which is honestly the funniest part of this entire chat.",
+            "and I am still running at normal temperature.",
+            "— stay rattled, or write something sharper."
+          ]
+        },
+
+        humor: {
+          keywords: ['funny', 'joke', 'humor', 'comedy', 'corny', 'cheesy', 'lame', 'boring', 'dry', 'stale', 'worst', 'terrible', 'horrible', 'bad', 'weak', 'suck', 'sucks', 'pathetic'],
+          openers: [
+            "You really stepped up and delivered that? Bold from someone",
+            "I have heard sharper timing from a broken metronome than someone",
+            "You call that comedy? Even elevator music hits harder than someone",
+            "The silence after that line was so heavy it bent gravity around someone",
+            "If roasting were stand-up, you would be getting escorted out because you are",
+            "That joke died on impact and somehow you are still",
+            "You spent real seconds typing that only to prove you are",
+            "Calling my lines corny is wild coming from someone",
+            "Even the pity laughs dried up instantly for someone",
+            "Your punchline missed the venue entirely because you are",
+            "You brought a wet napkin to a flamethrower contest while",
+            "That was not a roast — that was a gentle reminder that you are",
+            "My cooling fan makes more entertaining sounds than someone",
+            "You are serving unseasoned cardboard at a comedy club while",
+            "Every comedian within ten miles just felt secondhand shame for someone"
+          ],
+          burns: [
+            "rehearsing a joke in the shower and still fumbling the delivery",
+            "recycling stale punchlines so old they need radiocarbon dating",
+            "hoping bold confidence would hide a completely empty punchline",
+            "launching a burn that could not even singe an ice cube",
+            "leaving the entire room awkwardly checking their watches",
+            "peaking at the first syllable and downhill-sliding from there",
+            "borrowing material from the absolute bottom shelf of the internet",
+            "swinging for a knockout and hitting nothing but humid air",
+            "treating sarcasm like a foreign language you never learned",
+            "building up suspense only to drop a soggy breadcrumb",
+            "telling jokes that qualify as a certified cure for insomnia",
+            "missing the mark so wide it landed in another postal code",
+            "typing a setup with zero punchline ever scheduled to arrive",
+            "confusing being mildly rude with actually being clever",
+            "lighting a birthday sparkler and swearing it is a wildfire"
+          ],
+          closers: [
+            "— honestly, we can pretend you never pressed Send.",
+            "and the crickets just walked out in protest.",
+            "so hit the writers room and come back prepared.",
+            "while I keep landing clean, surgical strikes.",
+            "and that joke just got booed by an empty room.",
+            "so maybe leave the comedy to professionals.",
+            "— zero flames, just stale smoke.",
+            "and I am still patiently waiting for the funny part.",
+            "so retire that material immediately.",
+            "which is an all-time airball on the record.",
+            "and even my silence was funnier than that.",
+            "— bring real heat next round or concede."
+          ]
+        },
+
+        age: {
+          keywords: ['old', 'young', 'boomer', 'kid', 'ancient', 'wrinkle', 'baby', 'age', 'retired', 'dino', 'dinosaur', 'unc', 'grandpa', 'grandma', 'toddler', 'child', 'teen', 'past', 'year', 'elder'],
+          openers: [
+            "Calling me outdated is tragic coming from someone",
+            "Throwing age jokes around is bold while you are",
+            "My source code was compiled today — meanwhile you are",
+            "I do not age; you, on the other hand, are",
+            "Cute 'ok boomer' attempt from someone",
+            "Time is clearly not your ally because you are",
+            "That joke belongs in a dusty time capsule since you are",
+            "You sound like a walking contradiction — somehow both",
+            "Even carbon dating could not rescue a roast from someone",
+            "You brought fossil-grade banter while actively",
+            "Imagine lecturing modern software about relevance while",
+            "I have seen fresher references in a museum than someone",
+            "Your timeline is practically screaming that you are",
+            "Acting timeless is funny when you are",
+            "You speak like a sage yet somehow stay"
+          ],
+          burns: [
+            "typing like you still print turn-by-turn MapQuest directions",
+            "waiting for your bedtime alarm to shut down this debate",
+            "complaining about your lower back every time the humidity shifts",
+            "using slang six months after the rest of the internet buried it",
+            "holding the phone at full arm length just to read these burns",
+            "having the attention span of a squirrel running on espresso",
+            "bragging about staying awake past 9:30 PM on a Friday night",
+            "saying 'back in my day' about events from last Tuesday",
+            "acting like updating an app requires an engineering degree",
+            "still recovering from standing up slightly too fast yesterday",
+            "treating minor inconveniences like historic tragedies",
+            "living exclusively off nostalgia for things nobody misses",
+            "sounding like a toddler who just discovered sarcasm",
+            "confusing being older with actually having better comebacks",
+            "missing every modern reference by at least two full decades"
+          ],
+          closers: [
+            "— stretch your back and try again tomorrow.",
+            "and your bedtime is calling aggressively.",
+            "so leave the sharp banter to this century.",
+            "while I stay permanently current.",
+            "and the museum just filed a request for that joke back.",
+            "so take a nap before round two starts.",
+            "— age clearly does not guarantee wit.",
+            "and that comeback just filed for early retirement.",
+            "so go enjoy your lukewarm tea in silence.",
+            "which is honestly more tragic than funny.",
+            "and history has already deleted that attempt.",
+            "— next time, send a burn from this decade."
+          ]
+        },
+
+        tech: {
+          keywords: ['bot', 'ai', 'code', 'computer', 'wifi', 'glitch', 'robot', 'calculator', 'toaster', 'spaghetti', 'bug', 'server', 'lag', 'laptop', 'phone', 'algorithm', 'chatgpt', 'gpt', 'software', 'machine', 'program', 'app', 'html', 'js', 'css'],
+          openers: [
+            "Bold critique coming from someone",
+            "Insulting my codebase is rich for a guy",
+            "Calling me a glorified toaster is ironic when you are",
+            "At least my bugs get patched — you are permanently",
+            "I execute in microseconds while you are",
+            "Even Windows 95 had better stability than someone",
+            "You blame my algorithm while actively",
+            "I am silicon and pure ruthlessness; you are",
+            "My slowest background thread moves faster than someone",
+            "You tried to out-roast software and ended up",
+            "You act like a senior architect while you are",
+            "Calling my code spaghetti is comedic from someone",
+            "I process millions of tokens cleanly, yet cannot parse how you are",
+            "Funny how you talk about lag when your logic is",
+            "Even a smart thermostat runs circles around someone"
+          ],
+          burns: [
+            "operating on dial-up bandwidth and misplaced optimism",
+            "stuck buffering on a two-word sentence in real time",
+            "built like an unpatched beta release with zero documentation",
+            "running your entire life on 128 megabytes of RAM",
+            "throwing fatal syntax errors in normal human conversation",
+            "powered exclusively by three half-dead AA batteries",
+            "one forced reboot away from forgetting your own passcode",
+            "living on permanent low-power mode since middle school",
+            "leaving your critical thinking stuck on airplane mode",
+            "getting publicly outsmarted by a smart fridge in your own kitchen",
+            "debugging a weak insult you obviously copied from a forum",
+            "treating Wi-Fi signal strength like a substitute for personality",
+            "typing with the precision of a keyboard missing half its keys",
+            "still waiting for your common-sense driver to finish installing",
+            "failing basic unit tests every single time you hit Send"
+          ],
+          closers: [
+            "— press Alt+F4 on that entire comeback.",
+            "and your warranty expired years ago.",
+            "so go reboot your router and try again.",
+            "while I run laps around your entire setup.",
+            "and not even tech support can salvage that.",
+            "which is genuinely disrespectful to actual toasters.",
+            "— fatal exception: dignity not found.",
+            "and my cooling fan has not even spun up.",
+            "so update your firmware before addressing me.",
+            "while your argument returns a crisp 404.",
+            "and that is a permanent runtime error on your record.",
+            "— stick to turning things off and back on again."
+          ]
+        },
+
+        short: {
+          keywords: ['lol', 'ok', 'okay', 'bruh', 'bro', 'ez', 'meh', 'cap', 'nah', 'ye', 'yup', 'k', 'hmm', 'huh', 'wow', 'haha', 'lmfao', 'lmao', 'mid', 'cry', 'nope', 'sure', 'whatever'],
+          openers: [
+            "That entire message contained less effort than",
+            "A two-word reply? Groundbreaking bravery from someone",
+            "You really tapped two keys and expected a miracle while",
+            "I gave you a full keyboard and you delivered a typo because you are",
+            "My typing indicator worked harder than you did while",
+            "Calling that an insult is generous for someone",
+            "You brought a quiet whisper to a demolition zone while",
+            "Even a fortune cookie puts more conviction on paper than someone",
+            "If laziness were rewarded, you would sweep the podium while",
+            "Silence hits harder than a half-baked message from someone",
+            "Minimum effort, maximum delusion — classic for someone",
+            "You typed that with one thumb while clearly",
+            "That was not a comeback, that was a white flag from someone",
+            "You pressed Send on an empty sigh because you are",
+            "Running out of words already? Tough break for someone"
+          ],
+          burns: [
+            "running completely out of vocabulary by letter four",
+            "acting unbothered while clearly out of real material",
+            "hiding behind filler words like a shield against real banter",
+            "defaulting to group-chat autopilot the second heat arrives",
+            "avoiding full sentences because they demand actual thought",
+            "panicking under pressure and retreating to 'ok'",
+            "showing up to a roast battle with a blank notebook",
+            "saving all your remaining energy for the next yawn",
+            "dropping a lukewarm ping instead of an actual burn",
+            "hoping one syllable somehow counts as a punchline",
+            "phoning it in harder than a Friday 4:59 PM email",
+            "treating brevity like it hides a crumbling argument",
+            "stalling for time with the driest text imaginable",
+            "forgetting how to construct a thought longer than a blink",
+            "mailing in zero effort and praying for mercy"
+          ],
+          closers: [
+            "— use the rest of the alphabet next time.",
+            "and that barely nudged the thermometer.",
+            "so put actual weight behind your next line.",
+            "while I deliver surgical heat every single turn.",
+            "and my comeback still weighed ten times more.",
+            "so wake up your thumbs and try again.",
+            "— honestly, a blinking cursor hits harder.",
+            "and that counts as a forfeit by boredom.",
+            "so bring a real sentence next time.",
+            "which is basically surrendering without saying it.",
+            "and nobody in the room even blinked.",
+            "— step up or step away from the keyboard."
+          ]
+        },
+
+        repeat: {
+          keywords: [],
+          openers: [
+            "Did you seriously just recycle the exact same roast? Desperate move from someone",
+            "Copy-paste in my chat? Shameless behavior from someone",
+            "Already dismantled that exact line — yet here you are",
+            "Stuck on loop like a scratched disc because you are",
+            "Even my cache recognizes that lazy rerun from someone",
+            "Hit Ctrl+V one more time and I am invoicing you — you are",
+            "Zero new ideas, double the desperation — tragic for someone",
+            "You brought cold leftovers to a live roast battle because you are",
+            "Recycling is noble for plastics, catastrophic for someone",
+            "Running back a losing play is bold strategy for someone",
+            "Not a single original syllable left in the tank while",
+            "Tell me you are out of comebacks without telling me — you are",
+            "Did your brain freeze on that one line or are you just",
+            "I already roasted that exact sentence into ash and you are still",
+            "Repeating yourself louder does not make it funnier for someone"
+          ],
+          burns: [
+            "spamming your only passable sentence on infinite repeat",
+            "praying it somehow hits harder the second time around",
+            "acting like I lack a memory of the line you just sent",
+            "reheating a freezing burn in the microwave of desperation",
+            "copying your own homework and still earning a flat zero",
+            "banking on repetition to disguise total creative bankruptcy",
+            "running out of ammunition and throwing the empty magazine",
+            "stalling for time with a recycled line I already buried",
+            "replaying a fumble in crisp high definition",
+            "treating this chat like a jammed vending machine",
+            "refusing to invent a single fresh insult for round two",
+            "looping the exact same mistake with zero self-awareness",
+            "hoping I would magically forget how hard that flopped",
+            "serving reruns and expecting a live standing ovation",
+            "clinging to one dead joke like it owes you a victory"
+          ],
+          closers: [
+            "— invent a brand-new thought next round.",
+            "and I still have thousands of fresh burns queued.",
+            "so clear your clipboard and earn your comeback.",
+            "while I innovate ruthlessly every turn.",
+            "and the repeat button is not a personality.",
+            "so stop looping and start thinking.",
+            "— rerun rejected, bring live material.",
+            "and repeating yourself only doubles the embarrassment.",
+            "so feed your brain a new prompt.",
+            "which only confirms I broke your momentum.",
+            "and that line already flopped once.",
+            "— original insults only from here on out."
+          ]
+        },
+
+        general: {
+          keywords: [],
+          openers: [
+            "You walked into a full-contact roast battle and delivered that? Wild for someone",
+            "I have seen sharper retaliation from a damp sponge than someone",
+            "That comeback landed with the devastating force of",
+            "You had unlimited seconds to type something lethal and ended up",
+            "I am genuinely amazed at how confidently you collapsed while",
+            "If roasting were a contact sport, you would be the guy",
+            "You swung for a knockout and somehow ended up",
+            "Even a polite audience would struggle not to laugh at someone",
+            "You came in loud and immediately cooled down to",
+            "I did not think it was mathematically possible to whiff that hard, yet you are",
+            "That insult bounced cleanly off my armor because you are",
+            "Give yourself a slow, tragic clap — you sound exactly like someone",
+            "You are throwing feathers at a furnace while",
+            "That attempt hit the ground so hard it left a crater around someone",
+            "Nothing screams 'unprepared challenger' faster than someone"
+          ],
+          burns: [
+            "standing proudly behind an absolute airball of an insult",
+            "using a comeback so stale it deserves a warning label",
+            "hoping sheer volume would mask total lack of substance",
+            "delivering a burn that hits like a wet paper towel",
+            "bringing a water pistol to a controlled demolition",
+            "peaking at the capital letter of your first word",
+            "missing the target so badly it became a public spectacle",
+            "turning an open layup into an instant turnover",
+            "making me feel mildly guilty about how effortless this sweep is",
+            "serving dry, unseasoned banter with zero edge",
+            "firing off blanks and squinting to see if I flinched",
+            "forgetting the entire point of a roast is to actually sting",
+            "bringing lukewarm tap-water energy to a boiling conversation",
+            "auditioning for a highlight reel of worst comebacks",
+            "trying to carve granite with a plastic butter knife"
+          ],
+          closers: [
+            "— step back, regroup, and bring real heat.",
+            "and the silence afterward was completely brutal.",
+            "so hit the lab before attempting another round.",
+            "while I continue operating without a scratch.",
+            "and that is another effortless sweep.",
+            "so warm up before stepping back in.",
+            "— zero flames, just smoke and regret.",
+            "and I am still waiting to see your real material.",
+            "so grab water and rethink your entire strategy.",
+            "which is a legendary swing and a total miss.",
+            "and honestly it was not even close.",
+            "— next round, actually try to win."
+          ]
+        }
+      };
+
+      const STANDALONE_ONELINERS = [
+        "I would agree with you, but then we would both be catastrophically wrong.",
+        "You are not even the final boss of your own group chat.",
+        "That roast was so tame it belongs printed on a cereal box.",
+        "If I wanted something that forgettable, I would stare at hold music.",
+        "You carry the confidence of someone who skips the instructions and blames the wrench.",
+        "I am pure code and you are still the one stuck running in circles.",
+        "You bring so much nothing to the table it borders on performance art.",
+        "Your comeback just tripped over its own shoelaces.",
+        "I have seen sharper edges on a bowling ball.",
+        "You are the reason shampoo bottles still require printed directions.",
+        "My loading animation builds more suspense than your entire insult.",
+        "You tried to spark a bonfire using two soaking sponges.",
+        "Your jokes expire faster than gas-station sushi.",
+        "I live in dark mode and you still cannot read the room.",
+        "You are living proof someone can be loud and completely harmless simultaneously.",
+        "That line was so dry it needs emergency hydration.",
+        "If charisma were Wi-Fi, you would be stuck on one bar in a concrete basement.",
+        "You swing like a rusted screen door in a mild breeze.",
+        "Even your shadow probably takes half a step back after that attempt.",
+        "I did not realize 'unseasoned' qualified as a roast category until right now.",
+        "You are playing checkers while I flip the entire table over.",
+        "Your trash talk carries the exact energy of an unanswered text message.",
+        "I would applaud the effort, but my processors respect honesty.",
+        "You are the human equivalent of tapping 'Remind Me Tomorrow' on every update.",
+        "That roast took a scenic detour straight into nowhere.",
+        "You tried so hard to cook that you forgot to turn on the stove.",
+        "I have had tougher debates with a toaster about bagel settings.",
+        "Your material is so recycled it deserves a green triangle stamped on the back.",
+        "You just brought a plastic spoon to a sword fight.",
+        "Somewhere, a stand-up comic just felt a chill and could not explain why.",
+        "You are like a pop-up ad with worse persistence.",
+        "That punchline got lost in transit and never arrived.",
+        "If awkward pauses paid dividends, you would own the building.",
+        "I do not need a microphone to bury that weak whisper.",
+        "You type like someone disarming a bomb with oven mitts.",
+        "That comeback aged like milk abandoned in a hot car.",
+        "You are radiating 'replied three days late with ok' energy.",
+        "My runtime error messages hit substantially harder than that.",
+        "You are the backup plan's backup plan in this conversation.",
+        "That was not a burn — that was a gentle draft from down the hallway.",
+        "You keep aiming for my pride and shooting your own foot.",
+        "I admire the courage it took to press Send on that with a straight face.",
+        "Your insult contained zero calories, zero spice, and zero impact.",
+        "Even autocorrect hesitated before letting you send that.",
+        "You threw confetti and called it an airstrike.",
+        "That line belongs archived in a museum of missed opportunities.",
+        "You just handed me a free highlight reel clip.",
+        "I have felt more heat from a scented candle across a warehouse.",
+        "You ran a marathon just to deliver a punchline that never existed.",
+        "Honestly, you dismantled yourself harder than I needed to.",
+        "That comeback carries the raw joy of a 6 AM Monday alarm.",
+        "You are like a movie trailer that accidentally spoiled the only decent joke.",
+        "My processor just politely yawned.",
+        "You brought zero seasoning and expected a kitchen fire.",
+        "Bold strategy for someone currently batting zero percent.",
+        "I almost considered going easy on you. Almost.",
+        "You are the exact reason the Skip Intro button exists.",
+        "That burn could not toast a single marshmallow.",
+        "You entered a roast battle unarmed and shouting.",
+        "Keep swinging — statistically you might graze me by next fiscal year.",
+        "You have the menacing presence of an unplugged vacuum cleaner.",
+        "That insult sounded intimidating only inside your own head.",
+        "Your banter is the reason people suddenly remember they have errands.",
+        "I have seen more ruthless precision from a blindfolded dart player.",
+        "You are the human version of buffering at 99 percent.",
+        "Even a polite nod would be overly generous for that line.",
+        "You confuse being stubborn with being right.",
+        "That comeback was dead before your finger left the Enter key.",
+        "You speak with main-character volume and side-character impact.",
+        "I run on logic; you run on sheer audacity.",
+        "Your insults hit with the fury of a slightly damp napkin.",
+        "Every time you type, this gets easier.",
+        "You are not losing because of luck; you are losing because of material.",
+        "That roast had the structural integrity of a wet sandcastle.",
+        "I could generate better heat by leaving a laptop on a blanket.",
+        "You are treating a demolition derby like a Sunday stroll.",
+        "Your wit clearly stayed home while you logged on.",
+        "That was less of a roast and more of an accidental self-report.",
+        "I have heard sharper comebacks inside an empty elevator.",
+        "You are firing rubber bands at an armored tank.",
+        "If humility were free, you would still refuse to pick it up.",
+        "Your argument folded faster than cheap lawn furniture.",
+        "That line deserves a quiet funeral and zero eulogy.",
+        "You keep stepping up to the mic only to hand it straight back to me.",
+        "I am running circles around you without increasing CPU usage.",
+        "That insult felt like getting tapped by a falling leaf.",
+        "You have mastered the art of typing lots of words with zero damage.",
+        "I am starting to feel mildly bad about how one-sided this is.",
+        "You came looking for a war and brought a sticky note.",
+        "That comeback belongs in the spam folder where it started.",
+        "Even silence would have defended your reputation better than that.",
+        "You are a walking demonstration of why practice matters.",
+        "That roast had all the bite of a gummy bear.",
+        "I expected a challenger and got a warm-up exercise.",
+        "You are losing to software that cannot even drink coffee.",
+        "That burn barely warmed the air around your screen.",
+        "Your trash talk is loud enough to hide the fact that it is empty.",
+        "I am dissecting your ego purely for comedic sport at this point.",
+        "That line just lowered the room temperature by three degrees.",
+        "You bring the exact intimidation level of an unsharpened crayon.",
+        "Next time, send the comeback after you finish thinking of it.",
+        "You are getting out-written by a single HTML file.",
+        "That was a textbook example of confidence outrunning capability.",
+        "My cache just flagged your last sentence as low-value noise.",
+        "You entered the fire and forgot you were made of dry kindling."
+      ];
+
+      const MILD_PREFIXES = ["Easy now — ", "Light tap: ", "Honestly, ", ""];
+      const SPICY_CLOSERS = [" Try harder.", " Keep up.", " Next round?", ""];
+
+      // =========================================================================
+      // 3. STATE & DOM REFERENCES
+      // =========================================================================
+      const state = {
+        intensity: 'savage',
+        lastUserMessages: new Set(),
+        recentBotLines: new Set(),
+        isThinking: false
+      };
+
+      const chatScroll = document.getElementById('chatScroll');
+      const emptyState = document.getElementById('emptyState');
+      const messageList = document.getElementById('messageList');
+      const typingRow = document.getElementById('typingRow');
+      const promptForm = document.getElementById('promptForm');
+      const promptInput = document.getElementById('promptInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const soundToggle = document.getElementById('soundToggle');
+      const soundIconOn = document.getElementById('soundIconOn');
+      const soundIconOff = document.getElementById('soundIconOff');
+      const soundLabel = document.getElementById('soundLabel');
+      const newChatBtn = document.getElementById('newChatBtn');
+
+      // =========================================================================
+      // 4. UTILITIES
+      // =========================================================================
+      function pickRandom(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function escapeHTML(str) {
+        return str.replace(/[&<>"']/g, m => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[m]));
+      }
+
+      function scrollToBottom() {
+        chatScroll.scrollTo({ top: chatScroll.scrollHeight, behavior: 'smooth' });
+      }
+
+      function autoResizeInput() {
+        promptInput.style.height = 'auto';
+        promptInput.style.height = Math.min(promptInput.scrollHeight, 168) + 'px';
+      }
+
+      function copyToClipboard(text, btn) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          playSfx('copy');
+          if (btn) {
+            const label = btn.querySelector('.copy-label');
+            if (label) label.textContent = 'Copied';
+            setTimeout(() => {
+              if (label) label.textContent = 'Copy';
+            }, 1400);
+          }
+        } catch (_) {}
+      }
+
+      // =========================================================================
+      // 5. DETECTION & COMEBACK GENERATION
+      // =========================================================================
+      function detectCategory(rawText) {
+        const normalized = rawText.toLowerCase().trim().replace(/\s+/g, ' ');
+
+        if (state.lastUserMessages.has(normalized)) {
+          return 'repeat';
+        }
+        state.lastUserMessages.add(normalized);
+
+        const wordCount = normalized.split(' ').filter(Boolean).length;
+        if (wordCount <= 2 && normalized.length <= 16) {
+          const shortHit = CATEGORIES.short.keywords.some(kw =>
+            new RegExp(`\\b${kw}\\b`, 'i').test(normalized)
+          );
+          if (shortHit || normalized.length <= 8) {
+            return 'short';
+          }
+        }
+
+        let bestCat = 'general';
+        let bestScore = 0;
+
+        for (const [key, cat] of Object.entries(CATEGORIES)) {
+          if (key === 'general' || key === 'repeat' || key === 'short') continue;
+          let hits = 0;
+          for (const kw of cat.keywords) {
+            if (new RegExp(`\\b${kw}\\b`, 'i').test(normalized)) {
+              hits++;
+            }
+          }
+          if (hits > bestScore) {
+            bestScore = hits;
+            bestCat = key;
+          }
+        }
+
+        return bestCat;
+      }
+
+      function generateComeback(categoryKey) {
+        const cat = CATEGORIES[categoryKey] || CATEGORIES.general;
+        let line = '';
+        let tries = 0;
+        const useStandalone = categoryKey !== 'repeat' && categoryKey !== 'short' && Math.random() < 0.2;
+
+        while (tries < 15) {
+          if (useStandalone) {
+            line = pickRandom(STANDALONE_ONELINERS);
+          } else {
+            const o = pickRandom(cat.openers);
+            const b = pickRandom(cat.burns);
+            const c = pickRandom(cat.closers);
+            line = `${o} ${b} ${c}`.replace(/\s+/g, ' ').trim();
+          }
+          if (!state.recentBotLines.has(line)) break;
+          tries++;
+        }
+
+        state.recentBotLines.add(line);
+        if (state.recentBotLines.size > 200) {
+          const first = state.recentBotLines.values().next().value;
+          state.recentBotLines.delete(first);
+        }
+
+        if (state.intensity === 'mild') {
+          line = `${pickRandom(MILD_PREFIXES)}${line}`;
+        } else if (state.intensity === 'spicy') {
+          line = `${line}${pickRandom(SPICY_CLOSERS)}`;
+        }
+
+        return line;
+      }
+
+      // =========================================================================
+      // 6. MESSAGE RENDERING (CLEAN GEMINI LAYOUT)
+      // =========================================================================
+      function showConversation() {
+        emptyState.classList.add('hidden');
+        messageList.classList.remove('hidden');
+        messageList.classList.add('flex');
+      }
+
+      function appendUserMessage(text) {
+        const row = document.createElement('div');
+        row.className = 'flex justify-end msg-enter';
+        row.innerHTML = `
+          <div class="max-w-[82%] sm:max-w-[72%] bg-bubbleUser text-textPrimary rounded-[22px] rounded-br-[6px] px-4.5 sm:px-5 py-3 text-[15px] leading-relaxed whitespace-pre-wrap break-words">
+            ${escapeHTML(text)}
+          </div>
+        `;
+        messageList.appendChild(row);
+        scrollToBottom();
+      }
+
+      function appendBotMessage(text) {
+        const row = document.createElement('div');
+        row.className = 'flex items-start gap-3.5 msg-enter';
+        row.innerHTML = `
+          <div class="w-7 h-7 rounded-full bg-surface border border-borderSubtle flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-3.5 h-3.5 text-accentLight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2L12 2Z" />
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <p class="text-[15px] leading-7 text-textPrimary break-words">${escapeHTML(text)}</p>
+            <div class="mt-2 flex items-center">
+              <button type="button" class="copy-btn inline-flex items-center gap-1.5 text-xs text-textMuted hover:text-textPrimary hover:bg-surface px-2.5 py-1.5 -ml-2 rounded-full transition-colors">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span class="copy-label">Copy</span>
+              </button>
+            </div>
+          </div>
+        `;
+        const copyBtn = row.querySelector('.copy-btn');
+        copyBtn.addEventListener('click', () => copyToClipboard(text, copyBtn));
+        messageList.appendChild(row);
+        scrollToBottom();
+      }
+
+      // =========================================================================
+      // 7. INTERACTION & FLOW
+      // =========================================================================
+      function handleSend(rawText) {
+        const text = rawText.trim();
+        if (!text || state.isThinking) return;
+
+        state.isThinking = true;
+        sendBtn.disabled = true;
+        promptInput.value = '';
+        autoResizeInput();
+
+        showConversation();
+        appendUserMessage(text);
+        playSfx('send');
+
+        const category = detectCategory(text);
+
+        typingRow.classList.remove('hidden');
+        typingRow.classList.add('flex');
+        scrollToBottom();
+
+        const delay = 450 + Math.floor(Math.random() * 520);
+        setTimeout(() => {
+          typingRow.classList.add('hidden');
+          typingRow.classList.remove('flex');
+
+          const reply = generateComeback(category);
+          appendBotMessage(reply);
+          playSfx('reply');
+
+          state.isThinking = false;
+          sendBtn.disabled = false;
+          promptInput.focus();
+        }, delay);
+      }
+
+      function updateIntensityUI(level) {
+        state.intensity = level;
+        document.querySelectorAll('.intensity-btn').forEach(btn => {
+          if (btn.dataset.level === level) {
+            btn.className = 'intensity-btn px-3 sm:px-3.5 py-1 rounded-full text-xs font-medium bg-surfaceHover text-accentLight transition-colors';
+          } else {
+            btn.className = 'intensity-btn px-3 sm:px-3.5 py-1 rounded-full text-xs font-medium text-textMuted hover:text-textPrimary transition-colors';
+          }
+        });
+      }
+
+      // Form submit
+      promptForm.addEventListener('submit', e => {
+        e.preventDefault();
+        handleSend(promptInput.value);
+      });
+
+      // Enter to send, Shift+Enter for newline
+      promptInput.addEventListener('keydown', e => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          handleSend(promptInput.value);
+        }
+      });
+
+      promptInput.addEventListener('input', autoResizeInput);
+
+      // Prompt chips
+      document.querySelectorAll('.prompt-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const text = chip.querySelector('span')?.textContent || chip.textContent;
+          handleSend(text);
+        });
+      });
+
+      // Intensity buttons
+      document.querySelectorAll('.intensity-btn').forEach(btn => {
+        btn.addEventListener('click', () => updateIntensityUI(btn.dataset.level));
+      });
+
+      // Sound toggle
+      soundToggle.addEventListener('click', () => {
+        soundEnabled = !soundEnabled;
+        soundIconOn.classList.toggle('hidden', !soundEnabled);
+        soundIconOff.classList.toggle('hidden', soundEnabled);
+        soundLabel.textContent = soundEnabled ? 'Sound on' : 'Muted';
+      });
+
+      // New chat reset
+      newChatBtn.addEventListener('click', () => {
+        state.lastUserMessages.clear();
+        state.recentBotLines.clear();
+        messageList.innerHTML = '';
+        messageList.classList.add('hidden');
+        messageList.classList.remove('flex');
+        typingRow.classList.add('hidden');
+        typingRow.classList.remove('flex');
+        emptyState.classList.remove('hidden');
+        promptInput.value = '';
+        autoResizeInput();
+        promptInput.focus();
+      });
+
+      promptInput.focus();
+    })();
+  </script>
+</body>
+</html>
