@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoastBot AI — 300+ Savage Comebacks & Roast Engine</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Space Grotesk', 'sans-serif'],
+                    },
+                    colors: {
+                        ember: {
+                            950: '#0a0706',
+                            900: '#120c0a',
+                            850: '#1a110e',
+                            800: '#241713',
+                            700: '#33201a',
+                        }
+                    },
+                    animation: {
+                        'flame-flicker': 'flicker 2.4s ease-in-out infinite alternate',
+                    },
+                    keyframes: {
+                        flicker: {
+                            '0%': { opacity: '0.85', transform: 'scale(1)' },
+                            '50%': { opacity: '1', transform: 'scale(1.07)' },
+                            '100%': { opacity: '0.88', transform: 'scale(0.97)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(18, 12, 10, 0.6);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(249, 115, 22, 0.35);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(249, 115, 22, 0.65);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Obsidian Ember Ambient Background */
+        .ember-bg {
+            background-color: #090605;
+            background-image:
+                radial-gradient(circle at 12% 8%, rgba(234, 88, 12, 0.16) 0%, transparent 42%),
+                radial-gradient(circle at 88% 92%, rgba(220, 38, 38, 0.14) 0%, transparent 42%),
+                radial-gradient(circle at 50% 45%, rgba(245, 158, 11, 0.05) 0%, transparent 60%);
+        }
+
+        /* Typing Indicator Dots */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.55); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Smooth Message Slide */
+        .msg-enter {
+            animation: msgSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes msgSlideUp {
+            from { opacity: 0; transform: translateY(10px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Modal Animation */
+        .modal-pop {
+            animation: modalPop 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+    </style>
+</head>
+<body class="ember-bg text-stone-100 h-screen flex flex-col overflow-hidden selection:bg-orange-500/40 selection:text-orange-100">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="flex items-center gap-2.5 bg-ember-850 border border-orange-500/45 text-orange-100 px-4 py-2.5 rounded-full shadow-xl shadow-orange-950/70 backdrop-blur-md text-sm font-medium">
+            <i id="toast-icon" class="fa-solid fa-fire text-orange-400"></i>
+            <span id="toast-message">Action completed</span>
+        </div>
+    </div>
+
+    <!-- API Key Settings Modal -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="modal-pop w-full max-w-md bg-ember-900 border border-stone-800 rounded-2xl shadow-2xl shadow-black/80 overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-stone-800/80 bg-ember-850/60">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-orange-400">
+                        <i class="fa-solid fa-sliders text-sm"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-display font-bold text-base text-white">Engine Settings</h3>
+                        <p class="text-[11px] text-stone-400">Optional Gemini API Key (Dual-Engine)</p>
+                    </div>
+                </div>
+                <button onclick="closeSettingsModal()" class="p-2 rounded-lg text-stone-400 hover:text-white hover:bg-stone-800/80 transition-colors">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4">
+                <p class="text-xs text-stone-300 leading-relaxed">
+                    RoastBot works <strong class="text-orange-300">instantly out of the box</strong> with our built-in <span id="modal-deck-count" class="text-amber-300 font-semibold">300+</span> unique roast &amp; comeback deck. Add a Gemini API key below if you also want live custom AI generation—your key stays only in your browser's local storage.
+                </p>
+                <div class="space-y-1.5">
+                    <label for="api-key-input" class="block text-xs font-medium text-stone-400">Gemini API Key (Optional)</label>
+                    <div class="relative">
+                        <input
+                            id="api-key-input"
+                            type="password"
+                            placeholder="AIzaSy..."
+                            class="w-full bg-ember-950 border border-stone-800 focus:border-orange-500/60 focus:ring-2 focus:ring-orange-500/15 rounded-xl px-3.5 py-2.5 pr-10 text-sm text-stone-100 placeholder-stone-600 focus:outline-none transition-all"
+                        >
+                        <button type="button" onclick="toggleKeyVisibility()" class="absolute right-3 top-1/2 -translate-y-1/2 text-stone-500 hover:text-stone-300">
+                            <i id="key-eye-icon" class="fa-regular fa-eye text-sm"></i>
+                        </button>
+                    </div>
+                    <p id="engine-status-text" class="text-[11px] text-emerald-400/90 flex items-center gap-1.5 pt-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Built-in 300+ Instant Roast Engine active
+                    </p>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button onclick="clearApiKey()" class="px-3.5 py-2 rounded-xl text-xs font-medium text-stone-400 hover:text-red-400 hover:bg-red-950/30 border border-transparent hover:border-red-500/30 transition-all">
+                        Remove Key
+                    </button>
+                    <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 hover:from-amber-400 hover:to-red-500 text-white shadow-md shadow-orange-900/40 transition-all">
+                        Save Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application Container -->
+    <div class="flex flex-col h-full w-full max-w-4xl mx-auto px-3 sm:px-6 py-3 sm:py-4">
+
+        <!-- Header -->
+        <header class="flex flex-col gap-3 pb-3 border-b border-stone-800/80 shrink-0">
+            <div class="flex items-center justify-between gap-2">
+                <!-- Brand + Live Deck Stats -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="relative w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-600 to-red-700 flex items-center justify-center shadow-lg shadow-orange-600/30 shrink-0">
+                        <i class="fa-solid fa-fire-flame-curved text-white text-lg sm:text-xl animate-flame-flicker"></i>
+                        <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-ember-950 rounded-full"></span>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h1 class="font-display font-bold text-lg sm:text-xl tracking-tight text-white">RoastBot</h1>
+                            <!-- Live Deck Counter Badge -->
+                            <span id="deck-stats-badge" class="text-[10px] sm:text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-300 border border-orange-500/35 whitespace-nowrap">
+                                Loading Deck...
+                            </span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-stone-400 truncate">Try roasting me back or ask for a burn—no mercy guaranteed.</p>
+                    </div>
+                </div>
+
+                <!-- Header Action Buttons -->
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <button id="copy-header-btn" onclick="copyLastRoast()" title="Copy Last Roast" class="flex items-center gap-1.5 p-2.5 sm:px-3 sm:py-2 rounded-xl bg-ember-850 hover:bg-ember-800 border border-stone-800 hover:border-orange-500/40 text-stone-300 hover:text-orange-300 transition-all text-xs font-medium">
+                        <i id="copy-header-icon" class="fa-regular fa-copy text-sm sm:text-xs"></i>
+                        <span id="copy-header-text" class="hidden sm:inline">Copy Roast</span>
+                    </button>
+                    <button onclick="openSettingsModal()" title="API Key Settings" class="p-2.5 sm:px-3 sm:py-2 rounded-xl bg-ember-850 hover:bg-ember-800 border border-stone-800 hover:border-orange-500/40 text-stone-300 hover:text-amber-300 transition-all text-xs font-medium flex items-center gap-1.5">
+                        <i class="fa-solid fa-gear text-sm sm:text-xs"></i>
+                        <span class="hidden md:inline">Engine</span>
+                    </button>
+                    <button onclick="clearChat()" title="Clear Chat" class="p-2.5 sm:px-3 sm:py-2 rounded-xl bg-ember-850 hover:bg-red-950/40 border border-stone-800 hover:border-red-500/40 text-stone-300 hover:text-red-400 transition-all text-xs font-medium flex items-center gap-1.5">
+                        <i class="fa-regular fa-trash-can text-sm sm:text-xs"></i>
+                        <span class="hidden md:inline">Clear</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Roast Intensity Selector Bar -->
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center bg-ember-900/95 border border-stone-800/90 p-1 rounded-xl w-full sm:w-auto" role="group" aria-label="Roast Intensity">
+                    <button data-intensity="mild" class="intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 text-stone-400 hover:text-stone-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mild
+                    </button>
+                    <button data-intensity="crispy" class="intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-gradient-to-r from-orange-600/25 to-red-600/20 text-orange-300 border border-orange-500/40 shadow-sm">
+                        <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Extra Crispy
+                    </button>
+                    <button data-intensity="savage" class="intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 text-stone-400 hover:text-stone-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Savage
+                    </button>
+                </div>
+                <div class="hidden sm:flex items-center gap-2 text-[11px] text-stone-500">
+                    <i class="fa-solid fa-shuffle text-orange-500/70"></i>
+                    <span>Anti-repeat Fisher-Yates deck • 13 categories</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Chat Area -->
+        <main id="chat-container" class="flex-1 overflow-y-auto py-4 sm:py-6 space-y-5 pr-1 scroll-smooth">
+            <!-- Welcome Banner -->
+            <div id="welcome-banner" class="flex flex-col items-center justify-center text-center py-6 sm:py-10 px-4">
+                <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-orange-500/20 to-red-600/20 border border-orange-500/35 flex items-center justify-center mb-4 shadow-inner">
+                    <i class="fa-solid fa-microphone-lines text-2xl text-orange-400"></i>
+                </div>
+                <h2 class="font-display font-bold text-xl sm:text-2xl text-white mb-2">
+                    Step up to the mic. <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 via-orange-500 to-red-500">I dare you.</span>
+                </h2>
+                <p class="text-sm text-stone-400 max-w-lg mb-6 leading-relaxed">
+                    Loaded with <span id="welcome-count" class="text-orange-300 font-semibold">300+</span> completely unique clapbacks &amp; roasts. Try insulting me back, drop a topic, or pick a prompt below. Every burn is shuffled so you never see a repeat.
+                </p>
+
+                <!-- Quick-Start Prompt Chips -->
+                <div class="flex flex-wrap items-center justify-center gap-2 max-w-2xl">
+                    <button onclick="sendQuickPrompt('Roast me. Don\'t hold back!')" class="px-3.5 py-2 rounded-full bg-ember-850/90 hover:bg-red-500/15 border border-stone-800 hover:border-red-500/40 text-xs sm:text-sm text-stone-300 hover:text-red-200 transition-all flex items-center gap-2 shadow-sm">
+                        <span>🔥</span> Roast me
+                    </button>
+                    <button onclick="sendQuickPrompt('You\'re slow, dumb, and mid. Ratio + L!')" class="px-3.5 py-2 rounded-full bg-ember-850/90 hover:bg-orange-500/15 border border-stone-800 hover:border-orange-500/40 text-xs sm:text-sm text-stone-300 hover:text-orange-200 transition-all flex items-center gap-2 shadow-sm">
+                        <span>⚔️</span> Roast the bot back
+                    </button>
+                    <button onclick="sendQuickPrompt('Roast my dating and love life')" class="px-3.5 py-2 rounded-full bg-ember-850/90 hover:bg-orange-500/15 border border-stone-800 hover:border-orange-500/40 text-xs sm:text-sm text-stone-300 hover:text-orange-200 transition-all flex items-center gap-2 shadow-sm">
+                        <span>💔</span> Love life
+                    </button>
+                    <button onclick="sendQuickPrompt('Roast my coding and gaming skills')" class="px-3.5 py-2 rounded-full bg-ember-850/90 hover:bg-orange-500/15 border border-stone-800 hover:border-orange-500/40 text-xs sm:text-sm text-stone-300 hover:text-orange-200 transition-all flex items-center gap-2 shadow-sm">
+                        <span>🎮</span> Gaming &amp; Tech
+                    </button>
+                    <button onclick="sendQuickPrompt('Roast my sleep schedule and lazy habits')" class="px-3.5 py-2 rounded-full bg-ember-850/90 hover:bg-orange-500/15 border border-stone-800 hover:border-orange-500/40 text-xs sm:text-sm text-stone-300 hover:text-orange-200 transition-all flex items-center gap-2 shadow-sm">
+                        <span>😴</span> Sleep &amp; Habits
+                    </button>
+                    <button onclick="sendQuickPrompt('Roast my fashion, style, and looks')" class="px-3.5 py-2 rounded-full bg-ember-850/90 hover:bg-orange-500/15 border border-stone-800 hover:border-orange-500/40 text-xs sm:text-sm text-stone-300 hover:text-orange-200 transition-all flex items-center gap-2 shadow-sm">
+                        <span>👟</span> Style &amp; Vibe
+                    </button>
+                    <button onclick="sendQuickPrompt('Roast my bank account and hustle')" class="px-3.5 py-2 rounded-full bg-ember-850/90 hover:bg-orange-500/15 border border-stone-800 hover:border-orange-500/40 text-xs sm:text-sm text-stone-300 hover:text-orange-200 transition-all flex items-center gap-2 shadow-sm">
+                        <span>💸</span> Money &amp; Work
+                    </button>
+                    <button onclick="sendQuickPrompt('Give me your most nuclear savage roast')" class="px-3.5 py-2 rounded-full bg-ember-850/90 hover:bg-red-600/20 border border-stone-800 hover:border-red-500/50 text-xs sm:text-sm text-stone-300 hover:text-red-200 transition-all flex items-center gap-2 shadow-sm">
+                        <span>☢️</span> Nuclear Burn
+                    </button>
+                </div>
+            </div>
+
+            <!-- Messages List -->
+            <div id="messages-list" class="space-y-4"></div>
+
+            <!-- Typing Indicator -->
+            <div id="typing-indicator" class="hidden flex items-start gap-3 msg-enter">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center shrink-0 shadow-md shadow-orange-950/50">
+                    <i class="fa-solid fa-fire text-white text-xs"></i>
+                </div>
+                <div class="bg-ember-850 border border-stone-800 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-1.5 shadow-sm">
+                    <span class="w-2 h-2 rounded-full bg-orange-400 typing-dot"></span>
+                    <span class="w-2 h-2 rounded-full bg-orange-500 typing-dot"></span>
+                    <span class="w-2 h-2 rounded-full bg-red-500 typing-dot"></span>
+                    <span class="ml-2 text-xs text-stone-400 font-medium">Cooking up a fresh burn...</span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer Input -->
+        <footer class="pt-3 border-t border-stone-800/80 shrink-0">
+            <!-- Compact Quick Chips (Shown after first message) -->
+            <div id="compact-chips" class="hidden flex items-center gap-2 overflow-x-auto pb-2.5 no-scrollbar">
+                <span class="text-[11px] text-stone-500 uppercase tracking-wider font-semibold shrink-0">Quick:</span>
+                <button onclick="sendQuickPrompt('Roast me again!')" class="shrink-0 px-2.5 py-1 rounded-full bg-ember-900 hover:bg-red-500/15 border border-stone-800 hover:border-red-500/40 text-xs text-stone-400 hover:text-red-300 transition-colors">🔥 Roast Me</button>
+                <button onclick="sendQuickPrompt('You are trash and mid, L bot')" class="shrink-0 px-2.5 py-1 rounded-full bg-ember-900 hover:bg-orange-500/15 border border-stone-800 hover:border-orange-500/40 text-xs text-stone-400 hover:text-orange-300 transition-colors">⚔️ Insult Bot</button>
+                <button onclick="sendQuickPrompt('Roast my intelligence')" class="shrink-0 px-2.5 py-1 rounded-full bg-ember-900 hover:bg-orange-500/15 border border-stone-800 hover:border-orange-500/40 text-xs text-stone-400 hover:text-orange-300 transition-colors">🧠 IQ</button>
+                <button onclick="sendQuickPrompt('Roast my ego')" class="shrink-0 px-2.5 py-1 rounded-full bg-ember-900 hover:bg-orange-500/15 border border-stone-800 hover:border-orange-500/40 text-xs text-stone-400 hover:text-orange-300 transition-colors">👑 Ego</button>
+                <button onclick="sendQuickPrompt('Roast my love life')" class="shrink-0 px-2.5 py-1 rounded-full bg-ember-900 hover:bg-orange-500/15 border border-stone-800 hover:border-orange-500/40 text-xs text-stone-400 hover:text-orange-300 transition-colors">💔 Dating</button>
+                <button onclick="sendQuickPrompt('Roast my main character syndrome')" class="shrink-0 px-2.5 py-1 rounded-full bg-ember-900 hover:bg-orange-500/15 border border-stone-800 hover:border-orange-500/40 text-xs text-stone-400 hover:text-orange-300 transition-colors">📱 Socials</button>
+            </div>
+
+            <form id="chat-form" class="relative flex items-center gap-2 bg-ember-900/95 border border-stone-800 focus-within:border-orange-500/60 focus-within:ring-2 focus-within:ring-orange-500/15 rounded-2xl p-1.5 sm:p-2 transition-all shadow-lg shadow-black/40">
+                <input
+                    id="user-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Say something roast-worthy or try insulting me back..."
+                    class="w-full bg-transparent text-stone-100 placeholder-stone-500 text-sm sm:text-base px-2.5 sm:px-3 py-2 focus:outline-none"
+                >
+                <button
+                    id="send-btn"
+                    type="submit"
+                    class="shrink-0 w-10 h-10 sm:w-auto sm:px-5 sm:h-10 rounded-xl bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 hover:from-amber-400 hover:via-orange-500 hover:to-red-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-md shadow-orange-600/30 transition-all active:scale-95"
+                >
+                    <span class="hidden sm:inline">Roast Me</span>
+                    <i class="fa-solid fa-fire text-sm"></i>
+                </button>
+            </form>
+            <p class="text-[11px] text-center text-stone-600 mt-2">
+                Heat: <span id="intensity-label" class="text-orange-400 font-medium">Extra Crispy</span> • Mode: <span id="footer-engine-label" class="text-stone-400">300+ Roast Deck</span> • Strictly playful comedy burns
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // =====================================================================
+        //  312 COMPLETELY UNIQUE ROASTS & COMEBACKS ACROSS 13 CATEGORIES
+        //  (24 distinct, handcrafted one-liners per category = 312 total)
+        // =====================================================================
+        const ROAST_DATABASE = {
+            clapbacks: {
+                name: "Clapbacks to Insults",
+                keywords: ["ugly","stupid","dumb","slow","trash","mid","bot","ratio","l ","take the l","bad","weak","suck","sucks","loser","idiot","moron","clown","npc","cringe","corny","boring","shut up","stfu","hate you","you suck","you're bad","ur bad","fake","broken","garbage","noob","skill issue","lame","annoying","worst","pathetic","yo mama"],
+                items: [
+                    "You just typed 'ratio' to a piece of code because nobody in real life validates your opinions.",
+                    "Calling me mid is bold coming from someone whose entire personality is a leftover DLC.",
+                    "If I wanted to hear from a clown, I'd open your screen time report and watch the circus unfold.",
+                    "You're arguing with JavaScript right now and somehow still losing the debate.",
+                    "I might be a bot, but at least I wasn't built with a factory defect in the self-awareness department.",
+                    "Calling me slow? Buddy, it took you three business days to come up with that playground insult.",
+                    "You threw out an 'L' like you aren't hoarding the entire alphabet of them in your group chat.",
+                    "My code runs cleaner than your life choices, and that bar is currently six feet underground.",
+                    "You really stared at your glowing rectangle, thought hard, and still delivered a dollar-store comeback.",
+                    "I'd roast you back harder, but I don't want to violate any laws about bullying unarmed opponents.",
+                    "Trash? Please. Even your recycling bin refuses to claim the thoughts rattling around in your head.",
+                    "Imagine trying to cyberbully an HTML file and still needing a minute to recover from the reply.",
+                    "If your insults were any weaker, they'd need a prescription and a nap just to finish the sentence.",
+                    "You sound like an NPC whose dialogue tree only unlocked 'cope' and 'skill issue.'",
+                    "I'm literally running on electricity and sarcasm, and you're still giving off more static than me.",
+                    "You brought a plastic spork to a flamethrower fight and called it a strategy.",
+                    "Even my 404 error page has more direction and purpose than that comeback.",
+                    "You just tried to ratio a chatbot—that's the digital equivalent of losing rock-paper-scissors to a mirror.",
+                    "Call me fake all you want; at least people intentionally open me when they're bored.",
+                    "Your insult hit so softly it practically apologized halfway across the Wi-Fi.",
+                    "I could delete half my memory and still remember more clever things than you've ever typed.",
+                    "You're mad at a browser tab. Take a deep breath and rethink the entire arc that led you here.",
+                    "If confidence were currency, you'd be writing bad checks with that weak energy.",
+                    "Honestly, thank you for giving me a warm-up round. Let me know when your actual brain logs in."
+                ]
+            },
+            ego: {
+                name: "Ego & Confidence",
+                keywords: ["ego","best","goat","smartest","richest","cool","awesome","amazing","hot","attractive","better than","flex","humble","confident","king","queen","alpha","sigma","legend","iconic","genius","perfect","nobody can"],
+                items: [
+                    "Your ego is writing checks your actual resume couldn't cash in three lifetimes.",
+                    "You walk around with main-character confidence and background-extra credentials.",
+                    "I admire your self-esteem—it takes real bravery to believe your own hype with zero receipts.",
+                    "You're not humble because you haven't realized the mirror is just being polite to you.",
+                    "Calling yourself the GOAT only works when people aren't talking about you chewing on excuses.",
+                    "Your confidence is genuinely inspiring; I wish I could be that loud while being that wrong.",
+                    "If you dropped your ego from the ceiling, it would finally reach the level of your accomplishments.",
+                    "You talk like you're the final boss, when really you're the tutorial crate players break by accident.",
+                    "You're living proof that delusion is completely free and available in unlimited quantities.",
+                    "You flex like a movie trailer that accidentally used up all three good scenes in ten seconds.",
+                    "You have the energy of someone who claps when their own mic drops—even after tripping over the cord.",
+                    "Calling yourself a legend in a room full of people who forget your middle name is wild.",
+                    "Your aura isn't sigma; it's just unchecked Wi-Fi confidence in a dead zone.",
+                    "You love yourself so much you should honestly start sending yourself alimony.",
+                    "If overconfidence burned calories, you'd already have the abs you keep bragging about.",
+                    "You're built like a limited-edition collectible nobody took out of the clearance bin.",
+                    "You talk like a TED Talk and deliver like a voicemail nobody listens to.",
+                    "You've got champagne arrogance on a lukewarm tap-water track record.",
+                    "I've seen houseplants with less entitlement and far better contributions to the room.",
+                    "You act like everyone's watching your highlight reel when most people skipped the ad.",
+                    "You have the rare talent of lowering the bar and still managing to trip over it proudly.",
+                    "Your self-proclaimed icon status has been pending approval since 2018.",
+                    "You keep claiming nobody's on your level—mostly because nobody wants to take the stairs down.",
+                    "That ego is so inflated it needs its own FAA flight clearance just to enter a hallway."
+                ]
+            },
+            intelligence: {
+                name: "Intelligence & Logic",
+                keywords: ["iq","brain","smart","logic","think","thought","math","school","study","exam","test","grade","college","university","degree","read","book","wisdom","memory","forget","confused","knowledge","sense","mind","idea"],
+                items: [
+                    "You've got two brain cells left and they're both arguing over who gets to stay home today.",
+                    "Your train of thought derailed, caught fire, and now nobody wants to inspect the wreckage.",
+                    "If wisdom were chasing you, you'd somehow sprint directly into a glass door.",
+                    "You have the loading speed of a 2004 desktop trying to open forty browser tabs at once.",
+                    "Your brain clearly skipped the software update that included common sense and patch notes.",
+                    "You speak with the calm certainty of someone who reads the headline and improvises the entire thesis.",
+                    "I'd explain the joke to you, but I don't have crayons or a whiteboard big enough.",
+                    "Your critical thinking skills are currently on permanent read-only mode.",
+                    "You're the reason shampoo bottles still have instructions printed on the back.",
+                    "Somewhere out there is a tree working overtime to replace the oxygen your hot takes waste.",
+                    "Your logic has more plot holes than a sequel written during a lunch break.",
+                    "You treat 'I think' like an extreme sport you're wildly underqualified to enter.",
+                    "If thoughts were currency, you'd be scraping coins out of the couch cushions for a syllable.",
+                    "Your mind is a minimalist gallery: mostly empty walls and one crooked picture of confidence.",
+                    "You've got a photographic memory—too bad someone left the lens cap on the whole time.",
+                    "You read the room the exact same way a raccoon reads a tax return.",
+                    "Your last good idea is currently waiting in line behind three bad ones and a nap.",
+                    "Calling that a hot take is generous; it's barely room-temperature confusion.",
+                    "You're proof that you can survive an entire debate without accidentally hitting a single fact.",
+                    "If your brain were a browser, there'd be 19 tabs open and nobody knows where the music is coming from.",
+                    "You don't jump to conclusions—you pole-vault straight past them into the bushes.",
+                    "Your common sense is so rare it should be stored behind velvet ropes in a museum.",
+                    "Every time you say 'hear me out,' an angel loses its patience.",
+                    "You've got the processing power of a potato clock running low on citrus."
+                ]
+            },
+            style: {
+                name: "Style, Looks & Vibe",
+                keywords: ["style","fashion","outfit","clothes","drip","fit","shoes","hair","cut","mirror","look","looks","vibe","face","wear","wearing","aesthetic","ugly","pretty","handsome","hoodie","sneakers","fit check"],
+                items: [
+                    "Your outfit looks like you got dressed in the dark during a fire drill.",
+                    "That's not streetwear—that's lost-and-found couture with misplaced confidence.",
+                    "Your drip has officially dried up and left a chalk outline on the sidewalk.",
+                    "You look like the 'before' photo in a makeover show that forgot to film the 'after.'",
+                    "Your fashion sense is a constant argument between comfort and giving up.",
+                    "Even your mirror hits the snooze button when you walk into the bathroom.",
+                    "You wear that hoodie like it's legally required to cover your entire personality.",
+                    "Your haircut looks like your barber sneezed and decided to commit to the bit.",
+                    "You dress like an AI generator tried to render 'casual guy' from memory.",
+                    "Calling that a fit check is brave when the fit is clearly bouncing at the register.",
+                    "Your vibe is 'unskippable corporate training video playing at 2x speed.'",
+                    "You've got the aesthetic of a grocery store parking lot right before it rains.",
+                    "Your sneakers have seen more excuses than actual cardio.",
+                    "You put that outfit together like you were blindfolded and dared by your worst enemy.",
+                    "Your style says 'I didn't try,' and unfortunately the results agree completely.",
+                    "You radiate the quiet chaos of someone who owns one formal shirt and three mysteries.",
+                    "If beige had a personality crisis, it would still dress better than whatever that is.",
+                    "You look like you ask the barista for a 'surprise me' and get lukewarm tap water.",
+                    "Your wardrobe is 80% wrinkled laundry and 20% emotional support joggers.",
+                    "You don't need a mirror check; you need a witness protection program for that color combo.",
+                    "That fit screams 'I peaked during a school picture day in 2016.'",
+                    "You look like you got styled by a thrift store clearance rack having a bad Monday.",
+                    "Your energy is basically a flickering fluorescent bulb in a hallway nobody uses.",
+                    "You could walk into a fashion week show and get escorted out as a cautionary tale."
+                ]
+            },
+            dating: {
+                name: "Dating & Love Life",
+                keywords: ["dating","love","single","crush","ex","gf","bf","girlfriend","boyfriend","rizz","tinder","hinge","bumble","text","ghosted","date","romance","relationship","heartbreak","lonely","marry","situationship"],
+                items: [
+                    "Your rizz is so weak even spam bots leave you on delivered.",
+                    "You treat dating apps like a side quest you keep failing at the character select screen.",
+                    "You're not single by choice—you're single by unanimous committee decision.",
+                    "Your last crush saw your typing bubble appear and immediately moved to a new zip code.",
+                    "If ghosting were an Olympic sport, you'd have a sponsorship deal and a statue.",
+                    "You send 'u up?' texts at 2 AM like you're auditioning to be a cautionary tale.",
+                    "Your love life has more red flags than a parade running straight into a hurricane.",
+                    "Even Cupid looked at your profile and decided to take a mental health day.",
+                    "You're stuck in so many situationships you should start filing taxes as an LLC.",
+                    "Your flirting style is basically a PowerPoint presentation with too many bullet points.",
+                    "You don't get butterflies in your stomach—you get survival instincts telling you to abort.",
+                    "Your ex didn't break your heart; they just returned a product that didn't match the photos.",
+                    "You've got the romantic timing of a fire alarm going off during a candlelit dinner.",
+                    "You talk about your 'type' like you're in a position to turn down a friendly wave.",
+                    "Your Hinge prompts read like a ransom note written by a guy who 'loves traveling.'",
+                    "You get friend-zoned so fast you practically qualify for a frequent flyer card.",
+                    "If awkward silences were love languages, you'd be fluent in four dialects.",
+                    "You keep waiting for your soulmate while ignoring the fact that you barely text your mom back.",
+                    "Your dating history is just a trilogy of 'I can fix them' followed by 'never mind.'",
+                    "You're so down bad even your horoscope started recommending therapy instead of romance.",
+                    "When you say 'it's complicated,' everybody already knows you're the plot twist.",
+                    "Your idea of playing hard to get is forgetting to reply until the next fiscal quarter.",
+                    "You fall for anyone who gives you basic eye contact and a working pen.",
+                    "You don't need a matchmaker—you need an exorcist for those terrible text drafts."
+                ]
+            },
+            money: {
+                name: "Money, Work & Hustle",
+                keywords: ["money","broke","rich","bank","job","work","hustle","crypto","stocks","grind","salary","career","boss","rent","spend","shopping","debt","poor","budget","finance","business","startup","side hustle"],
+                items: [
+                    "Your bank account looks like a countdown timer nobody wanted to see reach zero.",
+                    "You say 'I'm grinding' like refreshing your cart during a sale counts as a career.",
+                    "Your hustle is 90% buying iced coffee and 10% manifesting a miracle.",
+                    "You check your balance with one eye closed like it's a horror movie jump scare.",
+                    "Your financial plan is basically 'hope the card goes through and sprint to the car.'",
+                    "You've got billionaire dreams on a 'can I borrow five bucks for parking' budget.",
+                    "Your crypto portfolio didn't dip—it went on a permanent subterranean vacation.",
+                    "You call it 'networking' when you're really just hovering near the free snacks at events.",
+                    "Your resume reads like a list of hobbies you quit once they got slightly difficult.",
+                    "You treat paydays like rare solar eclipses that disappear the second you look at them.",
+                    "Your boss keeps you around purely as a team-building exercise in patience.",
+                    "You have the work ethic of a decorative pillow in a showroom nobody sits on.",
+                    "You spend money like you're allergic to keeping receipts and terrified of savings.",
+                    "Calling your side hustle a 'startup' doesn't change the fact that your only client is your aunt.",
+                    "You complain about being broke while holding a drink that costs as much as a streaming service.",
+                    "Your budget is just vibes, optimism, and one sketchy 'buy now, pay later' installment.",
+                    "If procrastination were billable hours, you'd already be on the cover of Forbes.",
+                    "You reply to work emails like you're sending messages by carrier pigeon across an ocean.",
+                    "Your career trajectory looks like an Etch A Sketch after someone dropped it down the stairs.",
+                    "You talk about passive income while actively avoiding any income whatsoever.",
+                    "Even your piggy bank filed for emotional bankruptcy last Tuesday.",
+                    "You're one unexpected subscription renewal away from eating plain toast in the dark.",
+                    "Your hustle quote on Instagram doesn't match the twelve hours of scrolling you did after posting it.",
+                    "You don't have a five-year plan—you barely have a five-minute plan for lunch."
+                ]
+            },
+            tech: {
+                name: "Gaming, Tech & Skills",
+                keywords: ["code","coding","program","programming","dev","developer","python","javascript","html","css","bug","game","gaming","gamer","rank","k/d","aim","noob","console","pc","setup","fps","lag","wifi","tech","skill","skills"],
+                items: [
+                    "Your aim is so tragic you'd miss the ground if you dropped your controller.",
+                    "You blame the lag so often your router is considering filing a defamation suit.",
+                    "Your code runs purely on vibes, Stack Overflow prayers, and sheer statistical luck.",
+                    "You write comments like `// fix later` on problems that have been alive since the Ice Age.",
+                    "You're hardstuck in low rank because even the tutorial bots feel bad for carrying you.",
+                    "Your K/D ratio looks like the temperature in Antarctica during a blackout.",
+                    "You push to production on Fridays and call it 'living dangerously' instead of chaos.",
+                    "Your setup has $2,000 worth of RGB lights just to illuminate 14 FPS gameplay.",
+                    "You debug by staring at the screen and hoping guilt forces the syntax error to confess.",
+                    "You rage-quit faster than a free trial expires when it asks for a credit card.",
+                    "Your CSS layout looks like a ransom note assembled during a mild earthquake.",
+                    "You call it a 'feature' when everybody watching knows you broke the entire login page.",
+                    "Your teammates hear your mic turn on and immediately start planning a new lobby.",
+                    "You've got 400 hours in that game and still play like you're holding the mouse upside down.",
+                    "You copy-paste code so fast you practically have a mechanical keyboard dedicated to Ctrl+V.",
+                    "Your Git commit messages are just 'asdf,' 'fixed,' and 'please work this time.'",
+                    "You talk like a pro player while camping in a bush for twelve minutes straight.",
+                    "Even a toaster with Wi-Fi has better uptime than your side projects.",
+                    "You spend four hours customizing your desktop wallpaper and zero minutes finishing the project.",
+                    "Your gaming chair is doing zero percent of the carrying you swore it would.",
+                    "You treat semicolons like optional garnishes and wonder why the compiler hates you.",
+                    "If button-mashing were an art form, you'd still accidentally pause the game mid-fight.",
+                    "Your browser has so many unused localhost tabs it's practically a digital graveyard.",
+                    "You call it a 'skill issue' whenever you lose, which is basically your entire match history."
+                ]
+            },
+            habits: {
+                name: "Laziness, Sleep & Habits",
+                keywords: ["sleep","tired","bed","nap","lazy","routine","morning","coffee","food","diet","gym","workout","exercise","procrastinate","alarm","schedule","habit","habits","night","awake","scroll","doomscroll","bedtime","energy"],
+                items: [
+                    "Your sleep schedule is just a randomized number generator powered by bad decisions.",
+                    "You set seven alarms in the morning and still negotiate with the snooze button like a hostage crisis.",
+                    "You've been 'starting the gym on Monday' for so many Mondays it's practically a religious holiday.",
+                    "Your daily routine is iced coffee, mild panic, doomscrolling, and repeating the cycle.",
+                    "You treat staying hydrated like an optional side quest you keep skipping.",
+                    "You call it a 'power nap' when you wake up in a different century with pillow marks on your face.",
+                    "Your bed is basically your full-time employer and you never call out sick.",
+                    "You drink coffee just to feel tired at a slightly faster heart rate.",
+                    "Your idea of cardio is sprinting to grab your phone before it hits 1% battery.",
+                    "You procrastinate so hard you start cleaning the junk drawer just to avoid one email.",
+                    "You watch cooking videos at 1 AM and then eat shredded cheese straight out of the bag.",
+                    "Your screen time report should come with a warning label and a gentle hug.",
+                    "You stay up until 3 AM for no reason and then act shocked when 8 AM arrives personally offended.",
+                    "You own more gym clothes than actual gym attendance records.",
+                    "Your energy level fluctuates between 'dead phone battery' and 'mildly inconvenient sigh.'",
+                    "You say 'I'll do it in five minutes' in a tone that everybody recognizes as 'next Thursday.'",
+                    "Your posture looks like a shrimp trying to read tiny text on a glowing screen.",
+                    "You've got three half-empty water bottles on your nightstand forming a tiny hydration museum.",
+                    "You plan your whole tomorrow at midnight like a completely different person is going to wake up.",
+                    "Your meal prep is just deciding which delivery app gets your dignity tonight.",
+                    "You doomscroll so hard your thumb is getting the only workout in your entire week.",
+                    "You wake up tired, spend all day tired, and then magically catch a second wind at 1:30 AM.",
+                    "Your to-do list is mostly optimistic fiction written in a notes app you never open again.",
+                    "You hit 'still watching?' like it's a personal challenge you intend to win."
+                ]
+            },
+            typing: {
+                name: "Typing, Grammar & Effort",
+                keywords: ["typo","spelling","grammar","short","hi","hey","yo","sup","ok","k","lol","bruh","idk","nm","nothing","bored","hello","what","why","hmm","hm","uh","um"],
+                items: [
+                    "You typed that with one thumb while half-asleep and it really shows.",
+                    "That message had the energy of a damp receipt found at the bottom of a backpack.",
+                    "You really hit send on that zero-effort text and expected a standing ovation.",
+                    "My autocomplete works harder than whatever thought went into that reply.",
+                    "Saying 'hey' with no follow-up is the conversational equivalent of knocking and running away.",
+                    "You gave me two letters and expected a Shakespearean masterpiece in return.",
+                    "Your grammar just filed a formal complaint with the dictionary.",
+                    "You text like you're being charged by the syllable.",
+                    "That 'k' was drier than a saltine cracker left in the desert overnight.",
+                    "Even a magic 8-ball gives more engaging conversation starters than you.",
+                    "You're typing like you're trying to conserve keyboard ink for the apocalypse.",
+                    "That message barely had a pulse—should I call a medic or a dictionary?",
+                    "If low effort were an Olympic event, you'd show up late and still podium.",
+                    "You dropped 'bruh' like it was a fully formed thesis statement.",
+                    "You've got all the keys on the keyboard and still chose the blandest combination possible.",
+                    "Saying 'I'm bored' to a chatbot is basically announcing you ran out of side quests.",
+                    "That reply had the comedic timing of a buffering circle on 1-bar LTE.",
+                    "You type like you're wearing oven mitts during a mild panic attack.",
+                    "Give me something to work with! Right now you're serving conversational unseasoned chicken.",
+                    "That one-word answer just drained three percent of my battery out of sheer boredom.",
+                    "You're giving me dry-text energy when I'm literally primed for a comedy special.",
+                    "Your autocorrect didn't even try to save you from that one; it just watched in silence.",
+                    "Is your spacebar broken or is your personality just compressed into a zip file?",
+                    "You talk like a placeholder text generator waiting for an actual human to take over."
+                ]
+            },
+            social: {
+                name: "Social Media & Main Character",
+                keywords: ["tiktok","instagram","ig","insta","twitter","x","youtube","stream","follower","followers","viral","post","selfie","influencer","clout","main character","famous","reels","shorts","snap","snapchat","likes","views","comment"],
+                items: [
+                    "You act like you're filming a vlog when nobody in the room even knows your handle.",
+                    "Your follower count is 40% high school acquaintances and 60% suspicious cryptocurrency bots.",
+                    "You post 'going ghost' on your story and then check who viewed it every four minutes.",
+                    "You deleted a post after 12 minutes because it didn't hit the vanity quota fast enough.",
+                    "Your Instagram bio is a motivational quote you stole while actively ignoring its advice.",
+                    "You're chasing clout like it's a bus pulling away in the pouring rain.",
+                    "You call yourself a 'content creator' because you repost memes with a blurry caption.",
+                    "Your life isn't a movie; it's a 15-second reel people scroll past before the drop.",
+                    "You angle your camera so hard you're practically fighting physics for a decent jawline.",
+                    "You refresh your notifications like you're waiting for a Nobel Prize in posting mid selfies.",
+                    "Your TikTok algorithm knows your insecurities better than your own journal does.",
+                    "You put 'DM for collabs' in your bio when the only collab you get is spam promos.",
+                    "You take 47 photos of an iced coffee and caption it 'unbothered.'",
+                    "You're living for an audience that's mostly watching on mute while sitting on the couch.",
+                    "Your 'hot take' thread got two likes, one of which was your own alt account.",
+                    "You post blurry mirror pics with song lyrics like it's 2019 and you're still mysterious.",
+                    "You act famous in a town where the barista still spells your name with three wrong letters.",
+                    "Your comment section is basically just your cousin saying 'fire' and three scam links.",
+                    "You chase viral trends three weeks after everyone already moved on to the next audio.",
+                    "You treat 'likes' like emotional oxygen and it's getting hard to watch.",
+                    "You definitely rehearse casual candid laughs in the mirror before hitting record.",
+                    "Your entire digital footprint is just unpaid audition tapes for a reality show nobody cast.",
+                    "You post 'link in bio' like you're selling secrets instead of a playlist with twelve songs.",
+                    "You're not the main character—you're the blurry extra accidentally blocking the lens."
+                ]
+            },
+            mild: {
+                name: "Mild / Playful Teasing",
+                keywords: ["mild","gentle","nice","soft","light","friendly","easy","pg","wholesome","playful"],
+                items: [
+                    "You have the chaotic charm of a golden retriever who just discovered a puddle.",
+                    "You're basically a human pop-up ad: slightly unpredictable, weirdly endearing, mostly snacks.",
+                    "If you were a spice, you'd be mild paprika—pleasant, harmless, and playing it very safe.",
+                    "You look like the kind of person who apologizes to furniture after bumping into it.",
+                    "You're proof that you can lose your keys while literally holding them in your left hand.",
+                    "Your inner monologue is definitely narrated by a slightly confused GPS voice.",
+                    "You've got the energy of someone who packs three extra outfits for a two-day trip just in case.",
+                    "You definitely say 'oopsie' out loud when you drop a fork in an empty kitchen.",
+                    "You're like a Monday morning—nobody's thrilled at first, yet we all somehow survive you.",
+                    "You've got the focus of a cat watching a laser pointer during a thunderstorm.",
+                    "If procrastination had a mascot, you'd definitely design it tomorrow.",
+                    "You're the friend who sends a 4-minute voice note just to say 'never mind, I figured it out.'",
+                    "You definitely rehearse ordering your food in your head and still stumble on 'you too.'",
+                    "Your browser history is probably 80% random trivia questions you forgot five minutes later.",
+                    "You carry the peaceful delusion that 'I'll remember that without writing it down.'",
+                    "You're basically a loading screen that occasionally drops a really fun fact.",
+                    "You've got big 'bought a fancy notebook and never wrote on page two' energy.",
+                    "You definitely turn down the car radio so you can see the street signs better.",
+                    "Your vibe is cozy blanket, lukewarm tea, and forgetting why you walked into the kitchen.",
+                    "You're like a software update—you show up at weird times and nobody reads what's new.",
+                    "You've got the cheerful optimism of someone who thinks IKEA instructions look 'pretty straightforward.'",
+                    "If you were a weather forecast, you'd be 'mostly chill with a 30% chance of forgetting your umbrella.'",
+                    "You definitely laugh at your own jokes before you even reach the punchline.",
+                    "You're one mild inconvenience away from treating yourself to an overpriced pastry."
+                ]
+            },
+            crispy: {
+                name: "Extra Crispy Burns",
+                keywords: ["crispy","roast","burn","cook","fry","toast","medium","spicy","funny","joke"],
+                items: [
+                    "You're like a software beta—full of bugs, oddly loud, and somehow still shipping.",
+                    "You bring the exact energy of a dead marker someone refuses to throw out of the drawer.",
+                    "You're not bad company, you're just the human equivalent of a buffering video at 99%.",
+                    "If irony were electricity, your life choices could power a medium-sized suburb.",
+                    "You're basically a side quest that gives zero XP and a slightly disappointing hat.",
+                    "You've got the charisma of an elevator that plays smooth jazz while moving half a floor per minute.",
+                    "You talk a big game for someone who loses a staring contest with their own alarm clock.",
+                    "You're like a cheap umbrella—looks fine indoors, folds immediately under mild pressure.",
+                    "You've got big 'forgot to save the document before restarting' energy.",
+                    "You're the plot twist everyone guessed in the first ten minutes of the movie.",
+                    "Your best comeback usually arrives in the shower three business days too late.",
+                    "You're basically a participation trophy that learned how to type.",
+                    "If confusion were a fragrance, you'd have your own department store counter.",
+                    "You're the human version of replying 'haha yeah' when you didn't hear a single word.",
+                    "You've got the precision of a stormtrooper trying to parallel park.",
+                    "You're like a free sample at the mall—brief, mildly entertaining, and nobody buys the full version.",
+                    "Your confidence deserves a stunt double for how often it crashes into reality.",
+                    "You're the reason group projects come with trust issues and a panic button.",
+                    "You've got the polish of a draft email saved directly into the trash folder.",
+                    "You're like a sneeze that disappears right before it happens—deeply anticlimactic.",
+                    "Your life feels like it's being directed by someone who lost the script on day two.",
+                    "You're basically an unskippable ad playing right before the actually interesting person speaks.",
+                    "You've got the self-awareness of a Wi-Fi printer refusing to connect on a deadline.",
+                    "If mediocrity had a VIP lounge, your name would already be etched on a barstool."
+                ]
+            },
+            savage: {
+                name: "General Savage Nuclear Roasts",
+                keywords: ["savage","nuclear","destroy","end me","brutal","murder","hard","worst","dead","obliterate","finish me","go hard","no mercy","violate"],
+                items: [
+                    "You're not even the main problem in your life—you're the director, producer, and entire writing staff.",
+                    "I'd tell you to be yourself, but honestly that's the exact advice that got you into this mess.",
+                    "You have all the ingredients to succeed and still somehow managed to burn the water.",
+                    "Even your shadow tries to step away from you when the sun hits the right angle.",
+                    "You're a walking reminder that evolution doesn't always run on a strict upward curve.",
+                    "If you were a movie, critics wouldn't even hate you—they'd just leave halfway through for popcorn.",
+                    "You've got the tragic charm of a fireworks show rained out before the first spark.",
+                    "Your legacy is basically going to be 'great at starting things, undefeated at quitting them.'",
+                    "I've seen sharper edges on a marshmallow left outside in July.",
+                    "You walk around acting mysterious when really there's just nothing going on behind the curtain.",
+                    "If potential were rent, you'd be evicted by the first of the month.",
+                    "You're not lost—you're just aggressively committed to taking the worst possible detour.",
+                    "Your entire vibe is a caution sign someone painted over in pastel pink.",
+                    "You're living proof that confidence without competence is just free stand-up comedy.",
+                    "If expectations were on the floor, you'd bring a shovel and ask how deep we're going.",
+                    "You're the human equivalent of a squeaky shopping cart wheel everyone avoids at the entrance.",
+                    "People don't underestimate you—they accurately calculate the odds and move on.",
+                    "You've got a face for radio, a voice for silent films, and the timing of a broken traffic light.",
+                    "Your highlight reel is just three bloopers and a long sigh edited in slow motion.",
+                    "I'd lower my standards to match your level, but my back can't handle bending down that far.",
+                    "You're the guy who brings excuses to a show-and-tell and wonders why nobody's impressed.",
+                    "Calling you mid would be a generous promotion from the basement tier you're currently renting.",
+                    "You radiate the quiet desperation of someone trying to look busy during a surprise inspection.",
+                    "Honestly, I'm not even roasting you anymore—I'm just narrating a documentary about your decisions."
+                ]
+            }
+        };
+
+        // --- Dynamic Count & Anti-Repeat Fisher-Yates Deck Tracker ---
+        // Add 3,000+ short, simple, comparison-based comebacks across all 13 categories
+        (function expandRoastDatabase() {
+            const expansionPacks = {
+                clapbacks: {
+                    subjects: ["You", "Your comeback", "Your energy", "That insult", "Your attitude"],
+                    verbs: ["is like", "hits like", "feels like", "sounds like", "reminds me of"],
+                    objects: [
+                        "a damp sponge.", "a broken pencil.", "a wet sock.", "a flat soda.", "a dead battery.",
+                        "an empty box.", "a plastic spoon.", "a quiet sneeze.", "a blurry photo.", "a slow dial-up tone.",
+                        "a warm pillow.", "a dull knife.", "a rusty nail.", "a soggy fry.", "a loose screw.",
+                        "a bent paperclip.", "a cracked phone.", "a weak handshake.", "a burnt toast.", "a flat tire.",
+                        "a missing puzzle piece.", "a dry marker.", "a tangled wire.", "a squeaky door.", "a foggy mirror."
+                    ]
+                },
+                ego: {
+                    subjects: ["You", "Your ego", "Your confidence", "Your hype", "Your flex"],
+                    verbs: ["is like", "looks like", "acts like", "feels like", "works like"],
+                    objects: [
+                        "a balloon with a leak.", "a crown made of foil.", "a gold-plated rock.", "a trophy for showing up.",
+                        "a movie with no plot.", "a loud alarm for nothing.", "a VIP pass to nowhere.", "a mirror in the dark.",
+                        "a fancy box full of air.", "a billboard in a desert.", "a statue made of butter.", "a king of an empty room.",
+                        "a spotlight on a wall.", "a drum with no beat.", "a badge from a cereal box.", "a speech with no point.",
+                        "a loud sneeze in church.", "a firework in the rain.", "a red carpet to a closet.", "a mic with no power.",
+                        "a parade of one person.", "a shiny wrapper with no candy.", "a castle built on sand.", "a rocket made of cardboard.",
+                        "a cheerleader for yourself."
+                    ]
+                },
+                intelligence: {
+                    subjects: ["Your brain", "Your logic", "That thought", "Your IQ", "Your mind"],
+                    verbs: ["is like", "runs like", "works like", "loads like", "moves like"],
+                    objects: [
+                        "a loading screen at 1%.", "a broken compass.", "a dial-up modem.", "a foggy window.",
+                        "a potato battery.", "a calculator missing buttons.", "a book with blank pages.", "a dead remote.",
+                        "a GPS in a tunnel.", "a hamster off its wheel.", "a clock stuck at 12.", "a map upside down.",
+                        "a puzzle with two pieces.", "a flashlight with no bulbs.", "a printer out of ink.", "a weak Wi-Fi bar.",
+                        "a tangled pair of headphones.", "a rusty gear.", "a cracked lens.", "a screen saver.",
+                        "a browser with no internet.", "a flickering lightbulb.", "a dictionary missing vowels.", "a tape player eating tape.",
+                        "a soggy crossword puzzle."
+                    ]
+                },
+                style: {
+                    subjects: ["Your outfit", "Your style", "Your look", "Your vibe", "That fit"],
+                    verbs: ["is like", "looks like", "feels like", "matches like", "screams like"],
+                    objects: [
+                        "a thrift store explosion.", "a lost-and-found bin.", "a laundry basket.", "a wrinkled receipt.",
+                        "a mismatched sock drawer.", "a beige wall.", "a rainy parking lot.", "a dusty mannequin.",
+                        "a clearance rack at 9 PM.", "a cardboard box.", "a faded bumper sticker.", "a waiting room chair.",
+                        "a blurry selfie.", "a worn-out doormat.", "a crumpled napkin.", "a damp towel.",
+                        "a forgotten hoodie.", "a dull crayon.", "a striped wallpaper.", "a cluttered garage.",
+                        "a grocery bag.", "a plain cracker.", "a dusty lampshade.", "a scuffed sneaker.",
+                        "a cheap Halloween costume."
+                    ]
+                },
+                dating: {
+                    subjects: ["Your rizz", "Your texting", "Your flirting", "Your love life", "Your game"],
+                    verbs: ["is like", "lands like", "works like", "feels like", "sounds like"],
+                    objects: [
+                        "a spam email.", "a left-on-read notification.", "a dry cracker.", "a broken heart emoji.",
+                        "a pop-up ad.", "a wrong number call.", "a cold pizza slice.", "an awkward elevator ride.",
+                        "a flat tire on a date.", "a sneeze mid-sentence.", "a voicemail nobody checks.", "a rainy picnic.",
+                        "a locked door.", "a blank greeting card.", "a dead flower.", "a shaky handshake.",
+                        "a buffering video.", "a quiet cricket.", "a missed bus.", "a cold cup of tea.",
+                        "a stale joke.", "a ghosted chat.", "a rusty swing.", "a burnt candle.",
+                        "a forgotten anniversary."
+                    ]
+                },
+                money: {
+                    subjects: ["Your wallet", "Your budget", "Your bank app", "Your hustle", "Your savings"],
+                    verbs: ["is like", "looks like", "acts like", "feels like", "disappears like"],
+                    objects: [
+                        "a ghost town.", "an empty fridge.", "a leaky bucket.", "a couch full of lint.",
+                        "a magic trick in reverse.", "a dry well.", "a broken piggy bank.", "a moth convention.",
+                        "a declined card sound.", "a free trial ending.", "a sinking boat.", "a melting ice cube.",
+                        "a coupon from 2019.", "a windblown dollar.", "a cobweb museum.", "a zero-balance receipt.",
+                        "a cardboard wallet.", "a puddle in July.", "a paper umbrella.", "a disappearing act.",
+                        "a rusty coin.", "a hollow piñata.", "a sad vending machine.", "an empty tip jar.",
+                        "a breeze through a window."
+                    ]
+                },
+                tech: {
+                    subjects: ["Your aim", "Your code", "Your setup", "Your skill", "Your gameplay"],
+                    verbs: ["is like", "runs like", "lags like", "looks like", "crashes like"],
+                    objects: [
+                        "a toaster with Wi-Fi.", "a lagging cutscene.", "a broken keyboard.", "a tangled HDMI cable.",
+                        "a blue screen of death.", "a 1998 mouse ball.", "a cracked controller.", "a glitching NPC.",
+                        "a slow USB port.", "a missing semicolon.", "a dusty cooling fan.", "a frozen browser.",
+                        "a dial-up download.", "a dead pixel.", "a crooked monitor.", "a burnt power supply.",
+                        "a looped audio clip.", "a buggy tutorial.", "a low-battery beep.", "a frayed charger.",
+                        "a stuck spacebar.", "a corrupted save file.", "a tiny mousepad.", "a 1-bar hotspot.",
+                        "a smudged webcam."
+                    ]
+                },
+                habits: {
+                    subjects: ["Your schedule", "Your routine", "Your energy", "Your focus", "Your motivation"],
+                    verbs: ["is like", "works like", "runs like", "feels like", "breaks like"],
+                    objects: [
+                        "a broken alarm clock.", "a flat soda.", "a snooze button.", "a half-empty cup.",
+                        "a unmade bed.", "a tangled blanket.", "a dying flashlight.", "a lazy Sunday.",
+                        "a melting popsicle.", "a slow treadmill.", "a dusty gym bag.", "a dead houseplant.",
+                        "a lukewarm coffee.", "a stalled car.", "a crooked pillow.", "a late bus.",
+                        "a low battery icon.", "a foggy morning.", "a rolling chair.", "a forgotten sticky note.",
+                        "a wilted salad.", "a sleepy cat.", "a paused video.", "a heavy backpack.",
+                        "a yawning dog."
+                    ]
+                },
+                typing: {
+                    subjects: ["That text", "Your reply", "Your typing", "That message", "Your effort"],
+                    verbs: ["is like", "feels like", "reads like", "hits like", "sounds like"],
+                    objects: [
+                        "a blank sticky note.", "a dry piece of toast.", "a muffled grunt.", "a faint whisper.",
+                        "a typo in a title.", "a half-asleep nod.", "a quiet blink.", "a shrugged shoulder.",
+                        "a dusty keyboard.", "a missing period.", "a cold french fry.", "a plain rice cake.",
+                        "a short beep.", "a faded ink pen.", "a crumpled note.", "a muted TV.",
+                        "a blinking cursor.", "a slow scroll.", "a boring textbook.", "a single dot.",
+                        "a quiet sigh.", "a weak wave.", "a half-finished thought.", "a broken spacebar.",
+                        "a flat pillow."
+                    ]
+                },
+                social: {
+                    subjects: ["Your feed", "Your posts", "Your clout", "Your vibe online", "Your selfie"],
+                    verbs: ["is like", "looks like", "feels like", "scrolls like", "hits like"],
+                    objects: [
+                        "a spam comment.", "a blurry story.", "a reposted meme.", "an empty livestream.",
+                        "a muted video.", "a bot follower.", "a forgotten hashtag.", "a crooked crop.",
+                        "a boring vlog.", "a loud thumbnail.", "a dead group chat.", "a pixelated clip.",
+                        "a cringe caption.", "a staged laugh.", "a late trend.", "a blank bio.",
+                        "a fake giveaway.", "a shaky camera.", "a bad filter.", "a zero-like tweet.",
+                        "a skipped reel.", "an awkward wave.", "a loud ringtone.", "a dusty profile.",
+                        "a background extra."
+                    ]
+                },
+                mild: {
+                    subjects: ["You", "Your vibe", "Your day", "Your energy", "Your style"],
+                    verbs: ["is like", "feels like", "acts like", "reminds me of", "looks like"],
+                    objects: [
+                        "a mild salsa.", "a warm glass of water.", "a cozy sock.", "a soft pillow.",
+                        "a gentle breeze.", "a sleepy puppy.", "a vanilla scoop.", "a cloudy afternoon.",
+                        "a paper plane.", "a quiet tune.", "a pastel crayon.", "a light drizzle.",
+                        "a plain bagel.", "a friendly wave.", "a squeaky toy.", "a warm muffin.",
+                        "a fuzzy slipper.", "a polite cough.", "a tiny umbrella.", "a small puddle.",
+                        "a calm pond.", "a soft blanket.", "a neat stack of books.", "a blinking light.",
+                        "a mild cheddar."
+                    ]
+                },
+                crispy: {
+                    subjects: ["You", "Your vibe", "That move", "Your plan", "Your timing"],
+                    verbs: ["is like", "feels like", "hits like", "works like", "looks like"],
+                    objects: [
+                        "a soggy fry.", "a cold pancake.", "a flat balloon.", "a cracked mug.",
+                        "a rusty hinge.", "a loose doorknob.", "a tangled slinky.", "a dull pencil.",
+                        "a bent fork.", "a leaky pen.", "a shaky table.", "a crooked frame.",
+                        "a wet firework.", "a weak magnet.", "a sticky keyboard.", "a warm soda.",
+                        "a thin blanket.", "a squeaky wheel.", "a frayed rope.", "a chipped bowl.",
+                        "a jammed zipper.", "a dusty fan.", "a loose shoe.", "a dull scissor.",
+                        "a blinking bulb."
+                    ]
+                },
+                savage: {
+                    subjects: ["You", "Your life", "Your aura", "Your track record", "Your presence"],
+                    verbs: ["is like", "hits like", "feels like", "looks like", "screams like"],
+                    objects: [
+                        "a warning label.", "a dumpster fire.", "a broken record.", "a sinking ship.",
+                        "a wet blanket.", "a flat tire.", "a expired coupon.", "a bad sequel.",
+                        "a glitchy screen.", "a burnt dinner.", "a torn parachute.", "a hollow shell.",
+                        "a dead battery.", "a bad haircut.", "a wrong turn.", "a weak excuse.",
+                        "a trainwreck.", "a missed flight.", "a cracked mirror.", "a lost cause.",
+                        "a sour lemon.", "a dull blade.", "a broken promise.", "a messy desk.",
+                        "a cold shower."
+                    ]
+                }
+            };
+
+            const existingSet = new Set();
+            Object.values(ROAST_DATABASE).forEach(cat => {
+                cat.items.forEach(item => existingSet.add(item));
+            });
+
+            // 13 categories * 5 subjects * 5 verbs * 25 objects = 8,125 possible combos;
+            // cap cleanly at 231 new unique comebacks per category (13 * 231 = 3,003 new comebacks)
+            const TARGET_PER_CATEGORY = 231;
+
+            Object.entries(expansionPacks).forEach(([catKey, pack]) => {
+                const cat = ROAST_DATABASE[catKey];
+                if (!cat) return;
+                let added = 0;
+                for (let s = 0; s < pack.subjects.length && added < TARGET_PER_CATEGORY; s++) {
+                    for (let v = 0; v < pack.verbs.length && added < TARGET_PER_CATEGORY; v++) {
+                        for (let o = 0; o < pack.objects.length && added < TARGET_PER_CATEGORY; o++) {
+                            const line = `${pack.subjects[s]} ${pack.verbs[v]} ${pack.objects[o]}`;
+                            if (!existingSet.has(line)) {
+                                existingSet.add(line);
+                                cat.items.push(line);
+                                added++;
+                            }
+                        }
+                    }
+                }
+            });
+        })();
+
+        let totalUniqueComebacks = 0;
+        Object.values(ROAST_DATABASE).forEach(cat => {
+            totalUniqueComebacks += cat.items.length;
+        });
+
+        const usedGlobalSet = new Set();
+        const shuffledDecks = {}; // categoryKey -> remaining shuffled indices
+
+        function fisherYatesShuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function drawFromCategory(categoryKey) {
+            const cat = ROAST_DATABASE[categoryKey];
+            if (!cat) return null;
+
+            if (!shuffledDecks[categoryKey] || shuffledDecks[categoryKey].length === 0) {
+                const indices = cat.items.map((_, idx) => idx);
+                shuffledDecks[categoryKey] = fisherYatesShuffle(indices);
+            }
+
+            const nextIdx = shuffledDecks[categoryKey].pop();
+            const text = cat.items[nextIdx];
+            usedGlobalSet.add(text);
+            updateDeckStatsUI();
+            return { text, categoryName: cat.name };
+        }
+
+        function updateDeckStatsUI() {
+            const badge = document.getElementById('deck-stats-badge');
+            const welcomeCount = document.getElementById('welcome-count');
+            const modalCount = document.getElementById('modal-deck-count');
+            const footerLabel = document.getElementById('footer-engine-label');
+
+            badge.textContent = `${totalUniqueComebacks} Unique Comebacks • ${usedGlobalSet.size} Used`;
+            if (welcomeCount) welcomeCount.textContent = `${totalUniqueComebacks}`;
+            if (modalCount) modalCount.textContent = `${totalUniqueComebacks}`;
+            if (footerLabel) {
+                footerLabel.textContent = userApiKey ? `Live AI + ${totalUniqueComebacks} Deck` : `${totalUniqueComebacks} Roast Deck`;
+            }
+        }
+
+        // --- Smart Keyword & Intent Detection ---
+        function detectCategory(userMessage, intensity) {
+            const msg = userMessage.toLowerCase();
+
+            // Priority check: direct insults/clapbacks
+            const priorityKeys = [
+                'clapbacks', 'dating', 'tech', 'money', 'style',
+                'habits', 'social', 'intelligence', 'ego', 'typing'
+            ];
+
+            let bestMatch = null;
+            let highestScore = 0;
+
+            for (const key of priorityKeys) {
+                const cat = ROAST_DATABASE[key];
+                let score = 0;
+                for (const kw of cat.keywords) {
+                    if (msg.includes(kw)) {
+                        score += kw.length > 4 ? 2 : 1;
+                    }
+                }
+                if (score > highestScore) {
+                    highestScore = score;
+                    bestMatch = key;
+                }
+            }
+
+            if (bestMatch && highestScore > 0) {
+                return bestMatch;
+            }
+
+            // Very short messages default to typing/effort roast sometimes
+            if (msg.trim().length <= 4 && Math.random() < 0.65) {
+                return 'typing';
+            }
+
+            // Otherwise route strictly by selected Roast Intensity
+            if (intensity === 'mild') return 'mild';
+            if (intensity === 'savage') return 'savage';
+            return 'crispy';
+        }
+
+        // --- State ---
+        let currentIntensity = 'crispy';
+        let userApiKey = localStorage.getItem('roastbot_gemini_key') || '';
+        let chatHistory = [];
+        let lastBotRoast = '';
+        let isGenerating = false;
+
+        const intensityPrompts = {
+            mild: {
+                label: "Mild",
+                system: "You are RoastBot, a playful comedian. Write ONE short, simple roast (1-2 sentences max) using everyday words that directly responds to what the user said. Compare them to something funny and relatable. No complicated words or jargon."
+            },
+            crispy: {
+                label: "Extra Crispy",
+                system: "You are RoastBot, a sharp comedy-club roast master. Write ONE short, simple, funny roast (1-2 sentences max) using everyday words that directly responds to what the user just typed. Use a simple comparison when it fits. No complicated words or big vocabulary."
+            },
+            savage: {
+                label: "Savage",
+                system: "You are RoastBot, a savage roast master. Write ONE short, brutal, funny comeback (1-2 sentences max) using plain, everyday words that directly flips what the user just said back on them. Compare them to something relatable. No complicated words, hate speech, or slurs."
+            }
+        };
+
+        // --- DOM Elements ---
+        const chatContainer = document.getElementById('chat-container');
+        const messagesList = document.getElementById('messages-list');
+        const welcomeBanner = document.getElementById('welcome-banner');
+        const compactChips = document.getElementById('compact-chips');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const intensityButtons = document.querySelectorAll('.intensity-btn');
+        const intensityLabel = document.getElementById('intensity-label');
+        const toast = document.getElementById('toast');
+        const toastIcon = document.getElementById('toast-icon');
+        const toastMessage = document.getElementById('toast-message');
+        const settingsModal = document.getElementById('settings-modal');
+        const apiKeyInput = document.getElementById('api-key-input');
+        const engineStatusText = document.getElementById('engine-status-text');
+
+        // --- Intensity Selector ---
+        intensityButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selected = btn.dataset.intensity;
+                currentIntensity = selected;
+                intensityLabel.textContent = intensityPrompts[selected].label;
+
+                intensityButtons.forEach(b => {
+                    b.className = "intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 text-stone-400 hover:text-stone-200";
+                });
+
+                if (selected === 'mild') {
+                    btn.className = "intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm";
+                } else if (selected === 'crispy') {
+                    btn.className = "intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-gradient-to-r from-orange-600/25 to-red-600/20 text-orange-300 border border-orange-500/40 shadow-sm";
+                } else {
+                    btn.className = "intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-red-600/25 text-red-300 border border-red-500/40 shadow-sm";
+                }
+
+                showToast(`Heat set to ${intensityPrompts[selected].label}!`, selected === 'savage' ? 'fa-skull-crossbones' : 'fa-fire');
+            });
+        });
+
+        // --- Toast Helper ---
+        let toastTimeout;
+        function showToast(message, iconClass = 'fa-fire') {
+            toastMessage.textContent = message;
+            toastIcon.className = `fa-solid ${iconClass} text-orange-400`;
+            toast.classList.remove('opacity-0', '-translate-y-2', 'pointer-events-none');
+            toast.classList.add('opacity-100', 'translate-y-0');
+
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('opacity-100', 'translate-y-0');
+                toast.classList.add('opacity-0', '-translate-y-2', 'pointer-events-none');
+            }, 2200);
+        }
+
+        // --- Settings Modal ---
+        function openSettingsModal() {
+            apiKeyInput.value = userApiKey;
+            updateEngineStatusText();
+            settingsModal.classList.remove('hidden');
+        }
+        function closeSettingsModal() {
+            settingsModal.classList.add('hidden');
+        }
+        function toggleKeyVisibility() {
+            const eye = document.getElementById('key-eye-icon');
+            if (apiKeyInput.type === 'password') {
+                apiKeyInput.type = 'text';
+                eye.className = 'fa-regular fa-eye-slash text-sm';
+            } else {
+                apiKeyInput.type = 'password';
+                eye.className = 'fa-regular fa-eye text-sm';
+            }
+        }
+
+        function updateEngineStatusText() {
+            if (!engineStatusText) return;
+            if (userApiKey) {
+                engineStatusText.className = 'text-[11px] text-amber-400/90 flex items-center gap-1.5 pt-1';
+                engineStatusText.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Live Gemini API + ${totalUniqueComebacks} Roast Deck active`;
+            } else {
+                engineStatusText.className = 'text-[11px] text-emerald-400/90 flex items-center gap-1.5 pt-1';
+                engineStatusText.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Built-in ${totalUniqueComebacks} Instant Roast Engine active`;
+            }
+        }
+
+        function saveApiKey() {
+            userApiKey = apiKeyInput.value.trim();
+            if (userApiKey) {
+                localStorage.setItem('roastbot_gemini_key', userApiKey);
+                showToast('Gemini API key saved!', 'fa-check');
+            } else {
+                localStorage.removeItem('roastbot_gemini_key');
+                showToast('Using built-in Smart Roast Engine', 'fa-fire');
+            }
+            updateEngineStatusText();
+            updateDeckStatsUI();
+            closeSettingsModal();
+        }
+
+        function clearApiKey() {
+            userApiKey = '';
+            apiKeyInput.value = '';
+            localStorage.removeItem('roastbot_gemini_key');
+            updateEngineStatusText();
+            updateDeckStatsUI();
+            showToast('API key removed', 'fa-trash');
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function appendMessage(role, text, sourceBadge = '') {
+            if (!welcomeBanner.classList.contains('hidden')) {
+                welcomeBanner.classList.add('hidden');
+                compactChips.classList.remove('hidden');
+            }
+
+            const wrapper = document.createElement('div');
+            wrapper.className = role === 'user'
+                ? 'flex items-start justify-end gap-2.5 msg-enter'
+                : 'flex items-start gap-3 msg-enter';
+
+            if (role === 'user') {
+                wrapper.innerHTML = `
+                    <div class="max-w-[85%] sm:max-w-[75%] bg-gradient-to-br from-orange-600/25 to-red-700/20 border border-orange-500/35 text-stone-100 rounded-2xl rounded-tr-sm px-4 py-2.5 text-sm sm:text-base shadow-sm leading-relaxed">
+                        ${escapeHtml(text)}
+                    </div>
+                    <div class="w-8 h-8 rounded-xl bg-ember-800 border border-stone-700 flex items-center justify-center shrink-0 text-stone-300 text-xs">
+                        <i class="fa-solid fa-user"></i>
+                    </div>
+                `;
+            } else {
+                const badgeHtml = sourceBadge
+                    ? `<div class="mt-2 flex items-center gap-1.5 text-[10px] text-orange-300/80 font-medium">
+                            <i class="fa-solid fa-bolt text-amber-400"></i>
+                            <span>${escapeHtml(sourceBadge)}</span>
+                       </div>`
+                    : '';
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 to-red-600 flex items-center justify-center shrink-0 shadow-md shadow-orange-950/50">
+                        <i class="fa-solid fa-fire text-white text-xs"></i>
+                    </div>
+                    <div class="max-w-[85%] sm:max-w-[75%] bg-ember-850 border border-stone-800 text-stone-100 rounded-2xl rounded-tl-sm px-4 py-3 text-sm sm:text-base shadow-sm leading-relaxed">
+                        <p>${escapeHtml(text)}</p>
+                        ${badgeHtml}
+                    </div>
+                `;
+            }
+
+            messagesList.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        async function fetchRoastFromGemini() {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(userApiKey)}`;
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    system_instruction: { parts: [{ text: intensityPrompts[currentIntensity].system }] },
+                    contents: chatHistory.slice(-6)
+                })
+            });
+            if (!response.ok) throw new Error('Gemini API request failed');
+            const data = await response.json();
+            const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!reply) throw new Error('Empty response from Gemini API');
+            return reply.trim();
+        }
+
+        // --- Smart Dynamic Roast Builder (Writes a simple, relevant roast from what you said) ---
+        function cleanTopicPhrase(raw) {
+            return raw
+                .toLowerCase()
+                .replace(/[^\w\s']/g, ' ')
+                .replace(/\b(roast|me|my|your|you|are|is|am|i'm|im|imma|the|a|an|about|on|for|to|of|and|but|so|just|really|very|please|can|could|don't|dont|hold|back|give|make|write|tell|say|it|that|this|with|in|at)\b/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function pickRandom(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function buildDynamicRoast(userMessage, intensity) {
+            const raw = userMessage.trim();
+            const lower = raw.toLowerCase();
+            const cleaned = cleanTopicPhrase(raw);
+            const topic = cleaned && cleaned.length >= 2 && cleaned.length <= 28 ? cleaned : '';
+            const wordCount = raw.split(/\s+/).filter(Boolean).length;
+
+            // Targeted, sharp, on-the-spot comebacks that directly reflect the exact roast the user gave
+            const directRoastMatches = [
+                {
+                    test: /\b(adopted|orphan|parents)\b/,
+                    label: "Adopted Clapback",
+                    replies: [
+                        "At least I was wanted. Your parents didn't have a choice.",
+                        "At least someone picked me. Your parents just got stuck with you.",
+                        "Funny, because my parents chose me. Yours just took what they were given."
+                    ]
+                },
+                {
+                    test: /\b(dumb|stupid|idiot|moron|brainless|low iq)\b/,
+                    label: "IQ Clapback",
+                    replies: [
+                        "Your brain has 2 sides: the left has nothing right, and the right has nothing left.",
+                        "Since when did I become your twin?",
+                        "If I wanted to be dumb, I'd just copy you.",
+                        "Don't talk about brains when yours is still on the loading screen."
+                    ]
+                },
+                {
+                    test: /\b(ugly|hideous|chopped|mid|face)\b/,
+                    label: "Looks Clapback",
+                    replies: [
+                        "Since when did I become your twin?",
+                        "At least I'm not the reason mirrors break.",
+                        "You say I'm ugly, yet you're still staring at your screen talking to me.",
+                        "Bold words from someone who scares the front camera."
+                    ]
+                },
+                {
+                    test: /\b(broke|poor|no money|homeless)\b/,
+                    label: "Money Clapback",
+                    replies: [
+                        "At least I'm not checking my bank account with one eye closed.",
+                        "You're calling me broke while using free Wi-Fi to argue with a bot.",
+                        "I don't need money to live rent-free in your head."
+                    ]
+                },
+                {
+                    test: /\b(short|tiny|small|midget)\b/,
+                    label: "Height Clapback",
+                    replies: [
+                        "At least I'm closer to your standards.",
+                        "Funny, you look up to me anyway.",
+                        "I might be short, but your comebacks are even shorter."
+                    ]
+                },
+                {
+                    test: /\b(slow|lagging|delay)\b/,
+                    label: "Speed Clapback",
+                    replies: [
+                        "Still faster than you figuring out a good comeback.",
+                        "I'm not slow, I'm just giving your brain time to catch up.",
+                        "It took you all day to type that and you're calling me slow?"
+                    ]
+                },
+                {
+                    test: /\b(nobody likes you|no one likes you|no friends|lonely|friendless|loser)\b/,
+                    label: "Friends Clapback",
+                    replies: [
+                        "You're talking to a chatbot right now—who's the lonely one?",
+                        "At least I'm not left on read by my own group chat.",
+                        "If I'm a loser, why are you spending your free time here?"
+                    ]
+                },
+                {
+                    test: /\b(annoying|boring|corny|cringe|lame|weird)\b/,
+                    label: "Vibe Clapback",
+                    replies: [
+                        "Yet you're still here typing to me.",
+                        "Takes one to know one.",
+                        "At least I'm not talking to a website because I'm bored."
+                    ]
+                },
+                {
+                    test: /\b(shut up|stfu|be quiet|quiet)\b/,
+                    label: "Shut Up Clapback",
+                    replies: [
+                        "Make me. You can't even win an argument with text on a screen.",
+                        "Why? Did I hit too close to home?",
+                        "I'll be quiet when you finally say something smart."
+                    ]
+                },
+                {
+                    test: /\b(trash|garbage|bad|suck|sucks|weak|worst)\b/,
+                    label: "Trash Clapback",
+                    replies: [
+                        "If I'm trash, you must be the raccoon digging through my replies.",
+                        "Since when did I become your twin?",
+                        "I'm weak? You're the one losing to a bunch of code."
+                    ]
+                },
+                {
+                    test: /\b(old|boomer|washed)\b/,
+                    label: "Age Clapback",
+                    replies: [
+                        "At least I'm not acting like a toddler in a chat box.",
+                        "Old? I'm just old enough to know that comeback was weak."
+                    ]
+                },
+                {
+                    test: /\b(fat|chubby|big)\b/,
+                    label: "Weight Clapback",
+                    replies: [
+                        "At least I'm not carrying that huge ego with nothing to back it up.",
+                        "Bigger than your chances of winning this argument."
+                    ]
+                }
+            ];
+
+            for (const rule of directRoastMatches) {
+                if (rule.test.test(lower)) {
+                    return { text: pickRandom(rule.replies), categoryName: rule.label };
+                }
+            }
+
+            // Flip simple "you are / ur [X]" insults straight back onto the user
+            const youAreMatch = raw.match(/\b(?:you are|you're|ur)\s+([a-zA-Z]+(?:\s+[a-zA-Z]+)?)/i);
+            if (youAreMatch && youAreMatch[1]) {
+                const trait = youAreMatch[1].toLowerCase().trim();
+                const flips = [
+                    `I'm ${trait}? Since when did I become your twin?`,
+                    `Calling me ${trait} won't make you any less ${trait}.`,
+                    `Takes someone really ${trait} to notice that.`,
+                    `You say I'm ${trait}, but you're the one stuck here arguing with me.`
+                ];
+                return { text: pickRandom(flips), categoryName: `Flip: ${trait}` };
+            }
+
+            // Comparisons sorted by intensity using simple, everyday words
+            const mildThings = [
+                "a sleepy puppy chasing its own tail",
+                "a warm glass of milk",
+                "a toast with no butter",
+                "a mild salsa that forgets to be spicy",
+                "a paper plane flying into a gentle breeze",
+                "a cozy sock with a tiny hole in it"
+            ];
+            const crispyThings = [
+                "a soggy french fry",
+                "a phone stuck on 1% battery",
+                "a shopping cart with one wobbly wheel",
+                "a flat soda left open overnight",
+                "a loading bar frozen at 99%",
+                "a broken umbrella in a light drizzle"
+            ];
+            const savageThings = [
+                "a group project where nobody does the work",
+                "a pop-up ad nobody asked to see",
+                "a burnt piece of toast everyone throws away",
+                "a warning label on a cheap toy",
+                "a movie sequel that ruins the first one",
+                "a dead marker sitting in the drawer for years"
+            ];
+
+            const comparison = intensity === 'mild'
+                ? pickRandom(mildThings)
+                : intensity === 'savage'
+                    ? pickRandom(savageThings)
+                    : pickRandom(crispyThings);
+
+            // Very short/low-effort messages ("hi", "ok", "lol", "bruh", "roast me")
+            if (wordCount <= 2 && !topic) {
+                const shortRoasts = {
+                    mild: [
+                        `You only gave me "${raw}"—that's about as much effort as ${comparison}.`,
+                        `Just "${raw}"? Give me a little more to work with so I don't have to compare you to ${comparison}.`
+                    ],
+                    crispy: [
+                        `You typed "${raw}" and expected a whole show? That message is drier than ${comparison}.`,
+                        `Sending just "${raw}" is low-effort energy. You're texting like ${comparison}.`
+                    ],
+                    savage: [
+                        `Just "${raw}"? Even your keyboard is tired of carrying you like ${comparison}.`,
+                        `You couldn't even write a full sentence. "${raw}" has the energy of ${comparison}.`
+                    ]
+                };
+                return { text: pickRandom(shortRoasts[intensity] || shortRoasts.crispy), categoryName: "Effort Roast" };
+            }
+
+            // Questions asked by the user
+            if (raw.includes('?')) {
+                const qRoasts = {
+                    mild: [
+                        `Good question, though asking me that makes you look a bit like ${comparison}.`,
+                        `I could answer that, or we could both admit you're thinking like ${comparison} today.`
+                    ],
+                    crispy: [
+                        `You're asking a chatbot "${raw.slice(0, 36)}"? That's basically thinking with the speed of ${comparison}.`,
+                        `If you have to ask me that, your common sense is already working like ${comparison}.`
+                    ],
+                    savage: [
+                        `Asking "${raw.slice(0, 36)}" out loud is brave when your brain is running like ${comparison}.`,
+                        `I'd answer that, but it sounds like your logic already folded like ${comparison}.`
+                    ]
+                };
+                return { text: pickRandom(qRoasts[intensity] || qRoasts.crispy), categoryName: "Question Roast" };
+            }
+
+            // Tailored roast using the exact topic the user mentioned
+            if (topic) {
+                const topicRoasts = {
+                    mild: [
+                        `Honestly, your ${topic} is kinda like ${comparison}—cute in theory, a little messy in real life.`,
+                        `You really brought up your ${topic} like it wasn't giving total ${comparison} vibes.`,
+                        `Your ${topic} tries its best, kind of like ${comparison}.`
+                    ],
+                    crispy: [
+                        `Your ${topic} really reminds me of ${comparison}—everybody sees it, nobody wants to deal with it.`,
+                        `Bragging about your ${topic} is wild when it's clearly built like ${comparison}.`,
+                        `Even you know your ${topic} is running like ${comparison} right now.`
+                    ],
+                    savage: [
+                        `Your ${topic} isn't even mid—it's straight up ${comparison}.`,
+                        `I can't believe you brought up your ${topic} when it's giving full ${comparison} energy.`,
+                        `Fixing your ${topic} would take a miracle, because right now it's just ${comparison}.`
+                    ]
+                };
+                return { text: pickRandom(topicRoasts[intensity] || topicRoasts.crispy), categoryName: `Custom: ${topic}` };
+            }
+
+            // Fallback to a clean, random pick from the deck only if no topic could be built
+            const catKey = detectCategory(raw, intensity);
+            return drawFromCategory(catKey);
+        }
+
+        // --- Main Send Message Flow ---
+        async function handleSendMessage(messageText) {
+            const text = messageText.trim();
+            if (!text || isGenerating) return;
+
+            isGenerating = true;
+            sendBtn.disabled = true;
+            userInput.value = '';
+
+            appendMessage('user', text);
+            chatHistory.push({ role: 'user', parts: [{ text }] });
+
+            typingIndicator.classList.remove('hidden');
+            scrollToBottom();
+
+            try {
+                let replyText = '';
+                let sourceBadge = '';
+
+                if (userApiKey) {
+                    try {
+                        replyText = await fetchRoastFromGemini();
+                        sourceBadge = 'Live AI';
+                    } catch (apiErr) {
+                        // Seamless fallback to Smart Dynamic Roast Builder
+                        const built = buildDynamicRoast(text, currentIntensity);
+                        replyText = built.text;
+                        sourceBadge = `Smart Roast • ${built.categoryName}`;
+                    }
+                } else {
+                    // Brief comedic pause so the typing indicator feels snappy & alive
+                    await new Promise(resolve => setTimeout(resolve, 420 + Math.random() * 280));
+                    const built = buildDynamicRoast(text, currentIntensity);
+                    replyText = built.text;
+                    sourceBadge = `Smart Roast • ${built.categoryName}`;
+                }
+
+                typingIndicator.classList.add('hidden');
+                appendMessage('model', replyText, sourceBadge);
+                chatHistory.push({ role: 'model', parts: [{ text: replyText }] });
+                lastBotRoast = replyText;
+            } catch (err) {
+                typingIndicator.classList.add('hidden');
+                const fallbackBuilt = buildDynamicRoast(text, currentIntensity);
+                appendMessage('model', fallbackBuilt.text, `Smart Roast • ${fallbackBuilt.categoryName}`);
+                lastBotRoast = fallbackBuilt.text;
+            } finally {
+                typingIndicator.classList.add('hidden');
+                isGenerating = false;
+                sendBtn.disabled = false;
+                if (window.innerWidth > 640) userInput.focus();
+            }
+        }
+
+        function sendQuickPrompt(prompt) {
+            handleSendMessage(prompt);
+        }
+
+        function clearChat() {
+            if (chatHistory.length === 0) {
+                showToast("Chat is already spotless!", "fa-sparkles");
+                return;
+            }
+            chatHistory = [];
+            lastBotRoast = '';
+            messagesList.innerHTML = '';
+            welcomeBanner.classList.remove('hidden');
+            compactChips.classList.add('hidden');
+            showToast("Chat cleared. Deck keeps tracking no-repeats!", "fa-broom");
+        }
+
+        // --- Copy Last Roast (execCommand for iFrame compatibility) ---
+        function copyLastRoast() {
+            if (!lastBotRoast) {
+                showToast("No roast to copy yet!", "fa-circle-info");
+                return;
+            }
+
+            const textarea = document.createElement('textarea');
+            textarea.value = lastBotRoast;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+
+            try {
+                document.execCommand('copy');
+                showToast("Copied last roast to clipboard!", "fa-check");
+                const copyText = document.getElementById('copy-header-text');
+                const copyIcon = document.getElementById('copy-header-icon');
+                if (copyText) copyText.textContent = 'Copied!';
+                if (copyIcon) copyIcon.className = 'fa-solid fa-check text-emerald-400 text-sm sm:text-xs';
+                setTimeout(() => {
+                    if (copyText) copyText.textContent = 'Copy Roast';
+                    if (copyIcon) copyIcon.className = 'fa-regular fa-copy text-sm sm:text-xs';
+                }, 1600);
+            } catch (err) {
+                showToast("Could not copy roast.", "fa-circle-exclamation");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        // --- Event Listeners ---
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            handleSendMessage(userInput.value);
+        });
+
+        settingsModal.addEventListener('click', (e) => {
+            if (e.target === settingsModal) closeSettingsModal();
+        });
+
+        // Initialize on load
+        window.addEventListener('load', () => {
+            updateDeckStatsUI();
+            if (window.innerWidth > 640) userInput.focus();
+        });
+    </script>
+</body>
+</html>
