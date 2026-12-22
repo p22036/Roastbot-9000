@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RoastBot — AI Roast Chatbot</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Load Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        ember: {
+                            950: '#0d0908',
+                            900: '#16100e',
+                            850: '#1f1613',
+                            800: '#291c18',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #0d0908;
+            background-image:
+                radial-gradient(circle at 15% 10%, rgba(234, 88, 12, 0.14), transparent 35%),
+                radial-gradient(circle at 85% 90%, rgba(220, 38, 38, 0.12), transparent 38%);
+            color: #f5f5f4;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(251, 146, 60, 0.25);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(251, 146, 60, 0.45);
+        }
+        @keyframes pulseDot {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .typing-dot:nth-child(1) { animation: pulseDot 1.2s infinite ease-in-out 0s; }
+        .typing-dot:nth-child(2) { animation: pulseDot 1.2s infinite ease-in-out 0.18s; }
+        .typing-dot:nth-child(3) { animation: pulseDot 1.2s infinite ease-in-out 0.36s; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-orange-500/30 selection:text-orange-200">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-4 right-4 z-50 hidden items-center gap-2.5 bg-stone-900/95 border border-orange-500/40 text-orange-100 text-xs font-medium px-4 py-2.5 rounded-xl shadow-2xl backdrop-blur-md transition-all duration-300">
+        <i id="toast-icon" class="fa-solid fa-fire text-orange-400"></i>
+        <span id="toast-text">Ready!</span>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="w-full max-w-3xl mx-auto flex flex-col min-h-screen sm:min-h-[94vh] sm:my-[3vh] bg-ember-900/80 sm:border sm:border-stone-800/80 sm:rounded-3xl shadow-2xl backdrop-blur-xl overflow-hidden">
+
+        <!-- Header -->
+        <header class="px-4 sm:px-6 py-4 border-b border-stone-800/80 bg-ember-950/70 flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-500 via-orange-600 to-red-600 flex items-center justify-center shadow-lg shadow-orange-600/30 shrink-0">
+                        <i class="fa-solid fa-fire-flame-curved text-white text-lg"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+                            RoastBot
+                            <span id="intensity-label" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/30">Extra Crispy</span>
+                        </h1>
+                        <p id="engine-status" class="text-[11px] text-stone-400 truncate">Instant Roast Engine • No repeats in a row</p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button id="copy-btn" title="Copy last roast" class="px-2.5 sm:px-3 py-2 rounded-xl bg-stone-800/80 hover:bg-stone-700/80 text-stone-300 hover:text-white text-xs font-medium transition-all flex items-center gap-1.5 border border-stone-700/60">
+                        <i class="fa-regular fa-copy"></i>
+                        <span class="hidden sm:inline">Copy</span>
+                    </button>
+                    <button id="clear-btn" title="Clear chat" class="px-2.5 sm:px-3 py-2 rounded-xl bg-stone-800/80 hover:bg-red-950/70 text-stone-300 hover:text-red-300 text-xs font-medium transition-all flex items-center gap-1.5 border border-stone-700/60">
+                        <i class="fa-solid fa-trash-can"></i>
+                        <span class="hidden sm:inline">Clear</span>
+                    </button>
+                    <button id="settings-btn" title="Optional Gemini API Key" class="p-2 rounded-xl bg-stone-800/80 hover:bg-stone-700/80 text-stone-300 hover:text-orange-300 text-xs transition-all border border-stone-700/60">
+                        <i class="fa-solid fa-gear"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Controls Bar: Intensity + Who Starts -->
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+                <!-- Roast Intensity Selector -->
+                <div class="flex items-center bg-ember-900/95 border border-stone-800/90 p-1 rounded-xl w-full sm:w-auto" role="group" aria-label="Roast Intensity">
+                    <button data-intensity="mild" class="intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 text-stone-400 hover:text-stone-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Mild
+                    </button>
+                    <button data-intensity="crispy" class="intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-gradient-to-r from-orange-600/25 to-red-600/20 text-orange-300 border border-orange-500/40 shadow-sm">
+                        <span class="w-1.5 h-1.5 rounded-full bg-orange-500"></span> Extra Crispy
+                    </button>
+                    <button data-intensity="savage" class="intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 text-stone-400 hover:text-stone-200">
+                        <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span> Savage
+                    </button>
+                </div>
+
+                <!-- Who Starts Toggle Switch -->
+                <div class="flex items-center bg-ember-900/95 border border-stone-800/90 p-1 rounded-xl w-full sm:w-auto" role="group" aria-label="Who Starts">
+                    <button data-starter="user" class="starter-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-gradient-to-r from-orange-600/25 to-red-600/20 text-orange-300 border border-orange-500/40 shadow-sm">
+                        <i class="fa-solid fa-user text-[10px]"></i> I Start
+                    </button>
+                    <button data-starter="robot" class="starter-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 text-stone-400 hover:text-stone-200">
+                        <i class="fa-solid fa-robot text-[10px]"></i> Robot Starts
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Chat Area -->
+        <main id="chat-container" class="flex-1 overflow-y-auto px-4 sm:px-6 py-5 space-y-4">
+            <!-- Welcome Banner -->
+            <div id="welcome-banner" class="text-center py-8 px-4 max-w-md mx-auto">
+                <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-orange-500/20 to-red-600/20 border border-orange-500/30 flex items-center justify-center text-orange-400 text-2xl">
+                    <i class="fa-solid fa-microphone-lines"></i>
+                </div>
+                <h2 class="text-lg font-bold text-white mb-1.5">Step up to the mic.</h2>
+                <p class="text-sm text-stone-400 mb-5">Throw a roast at me and I'll flip it right back—or switch to <span class="text-orange-300 font-semibold">Robot Starts</span> so I fire the first shot.</p>
+
+                <!-- Quick-Start Prompt Chips -->
+                <div class="flex flex-wrap items-center justify-center gap-2">
+                    <button class="chip-btn px-3 py-1.5 rounded-full bg-stone-800/80 hover:bg-orange-600/20 border border-stone-700/80 hover:border-orange-500/40 text-xs text-stone-300 hover:text-orange-200 transition-all">You're dumb</button>
+                    <button class="chip-btn px-3 py-1.5 rounded-full bg-stone-800/80 hover:bg-orange-600/20 border border-stone-700/80 hover:border-orange-500/40 text-xs text-stone-300 hover:text-orange-200 transition-all">You're adopted</button>
+                    <button class="chip-btn px-3 py-1.5 rounded-full bg-stone-800/80 hover:bg-orange-600/20 border border-stone-700/80 hover:border-orange-500/40 text-xs text-stone-300 hover:text-orange-200 transition-all">You're ugly</button>
+                    <button class="chip-btn px-3 py-1.5 rounded-full bg-stone-800/80 hover:bg-orange-600/20 border border-stone-700/80 hover:border-orange-500/40 text-xs text-stone-300 hover:text-orange-200 transition-all">You're jealous</button>
+                    <button class="chip-btn px-3 py-1.5 rounded-full bg-stone-800/80 hover:bg-orange-600/20 border border-stone-700/80 hover:border-orange-500/40 text-xs text-stone-300 hover:text-orange-200 transition-all">You're broke</button>
+                    <button class="chip-btn px-3 py-1.5 rounded-full bg-stone-800/80 hover:bg-orange-600/20 border border-stone-700/80 hover:border-orange-500/40 text-xs text-stone-300 hover:text-orange-200 transition-all">You're tall</button>
+                </div>
+            </div>
+
+            <!-- Messages List -->
+            <div id="messages-list" class="space-y-4"></div>
+
+            <!-- Typing Indicator -->
+            <div id="typing-indicator" class="hidden flex items-start gap-3">
+                <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white text-xs shrink-0 shadow-md">
+                    <i class="fa-solid fa-fire"></i>
+                </div>
+                <div class="bg-ember-850 border border-stone-800 px-4 py-3 rounded-2xl rounded-tl-sm flex items-center gap-1.5">
+                    <span class="typing-dot w-2 h-2 rounded-full bg-orange-400"></span>
+                    <span class="typing-dot w-2 h-2 rounded-full bg-orange-400"></span>
+                    <span class="typing-dot w-2 h-2 rounded-full bg-orange-400"></span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer Input -->
+        <footer class="px-4 sm:px-6 py-4 border-t border-stone-800/80 bg-ember-950/70">
+            <!-- Compact Chips after chat starts -->
+            <div id="compact-chips" class="hidden flex items-center gap-1.5 overflow-x-auto pb-2.5 mb-1">
+                <button class="chip-btn shrink-0 px-2.5 py-1 rounded-full bg-stone-800/80 hover:bg-orange-600/20 border border-stone-700/70 text-[11px] text-stone-300 hover:text-orange-200 transition-all">You're dumb</button>
+                <button class="chip-btn shrink-0 px-2.5 py-1 rounded-full bg-stone-800/80 hover:bg-orange-600/20 border border-stone-700/70 text-[11px] text-stone-300 hover:text-orange-200 transition-all">You're jealous</button>
+                <button class="chip-btn shrink-0 px-2.5 py-1 rounded-full bg-stone-800/80 hover:bg-orange-600/20 border border-stone-700/70 text-[11px] text-stone-300 hover:text-orange-200 transition-all">No friends</button>
+                <button class="chip-btn shrink-0 px-2.5 py-1 rounded-full bg-stone-800/80 hover:bg-orange-600/20 border border-stone-700/70 text-[11px] text-stone-300 hover:text-orange-200 transition-all">You're slow</button>
+                <button class="chip-btn shrink-0 px-2.5 py-1 rounded-full bg-stone-800/80 hover:bg-orange-600/20 border border-stone-700/70 text-[11px] text-stone-300 hover:text-orange-200 transition-all">You're trash</button>
+            </div>
+
+            <form id="chat-form" class="flex items-center gap-2.5">
+                <input
+                    id="user-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Say a roast or insult to RoastBot..."
+                    class="flex-1 bg-ember-850 border border-stone-700/80 focus:border-orange-500/70 focus:ring-2 focus:ring-orange-500/20 text-sm text-white placeholder-stone-500 px-4 py-3 rounded-2xl outline-none transition-all"
+                />
+                <button
+                    id="send-btn"
+                    type="submit"
+                    class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-600 to-red-600 hover:from-amber-400 hover:via-orange-500 hover:to-red-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-lg shadow-orange-600/25 transition-all flex items-center gap-2 shrink-0"
+                >
+                    <span>Roast</span>
+                    <i class="fa-solid fa-paper-plane text-xs"></i>
+                </button>
+            </form>
+        </footer>
+    </div>
+
+    <!-- Optional Gemini API Key Modal -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
+        <div class="w-full max-w-md bg-ember-900 border border-stone-700 rounded-2xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-key text-orange-400"></i> Optional Live AI Key
+                </h3>
+                <button id="close-settings" class="text-stone-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <p class="text-xs text-stone-400 mb-4 leading-relaxed">
+                RoastBot works 100% offline with its built-in smart comeback engine. If you'd like live AI roasts too, paste your Google Gemini API key below.
+            </p>
+            <input
+                id="api-key-input"
+                type="password"
+                placeholder="AIzaSy..."
+                class="w-full bg-ember-950 border border-stone-700 focus:border-orange-500 text-sm text-white placeholder-stone-500 px-3.5 py-2.5 rounded-xl outline-none mb-4"
+            />
+            <div class="flex items-center justify-end gap-2">
+                <button id="clear-key-btn" class="px-3.5 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 text-xs font-medium transition-all">Remove Key</button>
+                <button id="save-key-btn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-400 hover:to-red-500 text-white text-xs font-semibold transition-all">Save Key</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- App State ---
+        let currentIntensity = 'crispy';
+        let whoStarts = 'user'; // 'user' | 'robot'
+        let userApiKey = localStorage.getItem('roastbot_gemini_key') || '';
+        let chatHistory = [];
+        let lastBotRoast = '';
+        let lastPickedReply = '';
+        let isGenerating = false;
+
+        const intensityLabels = {
+            mild: 'Mild',
+            crispy: 'Extra Crispy',
+            savage: 'Savage'
+        };
+
+        // --- Opening Roasts when Robot Starts ---
+        const STARTING_ROASTS = {
+            mild: [
+                "You walked in looking like you forgot why you opened this tab. Want to start over?",
+                "Bold of you to let me go first—you're already giving 'I forgot to hit send' energy.",
+                "Alright, I'll go easy: you look like someone who rehearses saying 'you too' to the waiter.",
+                "First roast on the house: you definitely set five alarms and still snooze all of them.",
+                "Step up to the mic! Right now you've got the energy of a warm glass of water."
+            ],
+            crispy: [
+                "You let me start? Brave move for someone who loses a staring contest with their own mirror.",
+                "Alright, first swing: your confidence is impressive for a person running on 2% battery.",
+                "Oh, I get to go first? Nice—I've been waiting to remind you that your comebacks are still loading.",
+                "You look like the type to brag about multitasking while messing up two simple things at once.",
+                "Let's kick this off: even your autocorrect gave up trying to save you today."
+            ],
+            savage: [
+                "You really let me go first? That's the worst decision you've made since opening this chat.",
+                "First burn: I've seen sharper comebacks on a blank piece of paper.",
+                "You asked me to start, so here's the truth—your vibe is basically a low-battery warning nobody wants to hear.",
+                "Alright, no mercy: you walked in here looking for a roast like your life choices weren't already doing it.",
+                "Let's get this over with: you're all talk and zero receipts. Try surviving that one."
+            ]
+        };
+
+        // --- Tailored Clapback Rules (reflects directly on what the user says) ---
+        const CLAPBACK_RULES = [
+            {
+                test: /\b(dumb|stupid|idiot|moron|brainless|slow brain|iq)\b/,
+                label: "IQ Clapback",
+                replies: [
+                    "Your brain has 2 sides: the left has nothing right, and the right has nothing left.",
+                    "Since when did I become your twin?",
+                    "At least my brain actually loads faster than your Wi-Fi.",
+                    "You called me dumb, yet you're the one arguing with a chatbot.",
+                    "If brains were money, you'd be asking for a loan."
+                ]
+            },
+            {
+                test: /\b(adopted|parents|mom|dad|family)\b/,
+                label: "Adopted Clapback",
+                replies: [
+                    "At least I was wanted—your parents didn't have a choice.",
+                    "I'd rather be picked than stuck with your gene pool.",
+                    "At least someone signed papers for me."
+                ]
+            },
+            {
+                test: /\b(jealous|hater|hate me|envious|envy|mad)\b/,
+                label: "Jealousy Clapback",
+                replies: [
+                    "Jealousy is a disease—get well soon.",
+                    "Don't hate me just because I'm winning.",
+                    "Stay mad, it's doing great things for my ego.",
+                    "You're not a hater, you're just a fan in denial."
+                ]
+            },
+            {
+                test: /\b(ugly|hideous|face|mirror|chopped)\b/,
+                label: "Mirror Clapback",
+                replies: [
+                    "I'm not a mirror—stop talking to yourself.",
+                    "Your face makes onions cry.",
+                    "Even your camera turns itself off to avoid the glare.",
+                    "At least I don't need a filter just to look awake."
+                ]
+            },
+            {
+                test: /\b(tall|giant|giraffe|long)\b/,
+                label: "Height Clapback",
+                replies: [
+                    "How's the weather up there? Still cloudy in your head?",
+                    "Being tall doesn't help when your jokes still fall flat.",
+                    "At least I'm not ducking through doorways just to drop weak insults."
+                ]
+            },
+            {
+                test: /\b(short|tiny|midget|small)\b/,
+                label: "Height Clapback",
+                replies: [
+                    "Short people are closer to hell, so watch out.",
+                    "I'm fun-sized; you're just a big disappointment.",
+                    "At least I don't have to reach to find a good comeback."
+                ]
+            },
+            {
+                test: /\b(skinny|thin|twig|stick)\b/,
+                label: "Build Clapback",
+                replies: [
+                    "At least I don't disappear when I turn sideways.",
+                    "Calling me skinny while throwing lightweight comebacks is ironic.",
+                    "My insults hit heavier than a strong breeze would hit you."
+                ]
+            },
+            {
+                test: /\b(fat|chubby|big)\b/,
+                label: "Weight Clapback",
+                replies: [
+                    "At least I'm not carrying that huge ego with nothing to back it up.",
+                    "Bigger than your chances of winning this argument."
+                ]
+            },
+            {
+                test: /\b(broke|poor|money|cheap|no cash)\b/,
+                label: "Money Clapback",
+                replies: [
+                    "You're so broke you can't even pay attention.",
+                    "I may be free, but your comeback was still overpriced.",
+                    "Your bank account looks like your text history—empty."
+                ]
+            },
+            {
+                test: /\b(slow|lazy|tired|sleepy)\b/,
+                label: "Speed Clapback",
+                replies: [
+                    "I'm not slow—I'm just waiting for you to catch up.",
+                    "You're moving like a phone on 1% battery.",
+                    "Still faster than your last good idea."
+                ]
+            },
+            {
+                test: /\b(no friends|lonely|alone|loser|nobody likes)\b/,
+                label: "Friends Clapback",
+                replies: [
+                    "Even your imaginary friends left you on read.",
+                    "You're arguing with a robot and still losing.",
+                    "No friends? At least my group chat doesn't have me muted."
+                ]
+            },
+            {
+                test: /\b(trash|garbage|bad|worst|weak|mid|boring|cringe)\b/,
+                label: "Trash Clapback",
+                replies: [
+                    "Takes one to know one.",
+                    "If I'm trash, you're the whole dumpster.",
+                    "That roast was so weak it needs a nap.",
+                    "I've seen spicier burns on plain white toast."
+                ]
+            }
+        ];
+
+        // --- DOM Elements ---
+        const chatContainer = document.getElementById('chat-container');
+        const messagesList = document.getElementById('messages-list');
+        const welcomeBanner = document.getElementById('welcome-banner');
+        const compactChips = document.getElementById('compact-chips');
+        const typingIndicator = document.getElementById('typing-indicator');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+        const copyBtn = document.getElementById('copy-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const settingsBtn = document.getElementById('settings-btn');
+        const settingsModal = document.getElementById('settings-modal');
+        const closeSettings = document.getElementById('close-settings');
+        const apiKeyInput = document.getElementById('api-key-input');
+        const saveKeyBtn = document.getElementById('save-key-btn');
+        const clearKeyBtn = document.getElementById('clear-key-btn');
+        const intensityLabel = document.getElementById('intensity-label');
+        const engineStatus = document.getElementById('engine-status');
+        const intensityButtons = document.querySelectorAll('.intensity-btn');
+        const starterButtons = document.querySelectorAll('.starter-btn');
+        const chipButtons = document.querySelectorAll('.chip-btn');
+        const toastEl = document.getElementById('toast');
+        const toastText = document.getElementById('toast-text');
+        const toastIcon = document.getElementById('toast-icon');
+
+        let toastTimer = null;
+
+        // --- Helper Functions ---
+        function showToast(message, icon = 'fa-fire') {
+            toastText.textContent = message;
+            toastIcon.className = `fa-solid ${icon} text-orange-400`;
+            toastEl.classList.remove('hidden');
+            toastEl.classList.add('flex');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toastEl.classList.add('hidden');
+                toastEl.classList.remove('flex');
+            }, 2200);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // Picks a random item and prevents repeating the exact same comeback twice in a row
+        function pickRandom(arr) {
+            if (!arr || arr.length === 0) return "Nice try—even my comebacks are speechless.";
+            if (arr.length === 1) {
+                lastPickedReply = arr[0];
+                return arr[0];
+            }
+            let choice = arr[Math.floor(Math.random() * arr.length)];
+            let attempts = 0;
+            while (choice === lastPickedReply && attempts < 10) {
+                choice = arr[Math.floor(Math.random() * arr.length)];
+                attempts++;
+            }
+            lastPickedReply = choice;
+            return choice;
+        }
+
+        function updateEngineStatus() {
+            engineStatus.textContent = userApiKey
+                ? 'Live Gemini AI + Smart Fallback • No repeats in a row'
+                : 'Instant Roast Engine • No repeats in a row';
+        }
+
+        function appendMessage(role, text, badgeText = '') {
+            welcomeBanner.classList.add('hidden');
+            compactChips.classList.remove('hidden');
+
+            const wrapper = document.createElement('div');
+            if (role === 'user') {
+                wrapper.className = 'flex items-end justify-end gap-2.5';
+                wrapper.innerHTML = `
+                    <div class="max-w-[82%] bg-gradient-to-br from-orange-600 to-red-600 text-white text-sm px-4 py-2.5 rounded-2xl rounded-br-sm shadow-md break-words">
+                        ${escapeHtml(text)}
+                    </div>
+                `;
+            } else {
+                wrapper.className = 'flex items-start gap-2.5';
+                wrapper.innerHTML = `
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-500 via-orange-600 to-red-600 flex items-center justify-center text-white text-xs shrink-0 shadow-md mt-0.5">
+                        <i class="fa-solid fa-fire"></i>
+                    </div>
+                    <div class="max-w-[84%] space-y-1">
+                        <div class="bg-ember-850 border border-stone-800/90 text-stone-100 text-sm px-4 py-2.5 rounded-2xl rounded-tl-sm shadow-md leading-relaxed break-words">
+                            ${escapeHtml(text)}
+                        </div>
+                        ${badgeText ? `<div class="text-[10px] text-stone-500 pl-1 font-medium">${escapeHtml(badgeText)}</div>` : ''}
+                    </div>
+                `;
+            }
+            messagesList.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        // Extract a simple topic after "my [topic]" if present
+        function extractTopic(text) {
+            const match = text.match(/\bmy\s+([a-z]{3,18})/i);
+            return match ? match[1].toLowerCase() : null;
+        }
+
+        // Build a short, sensible comeback that reflects what the user typed
+        function buildDynamicRoast(userText, intensity) {
+            const raw = userText.trim();
+            const lower = raw.toLowerCase();
+            const words = raw.split(/\s+/).filter(Boolean);
+            const topic = extractTopic(raw);
+
+            // 1. Check direct clapback rules first
+            for (const rule of CLAPBACK_RULES) {
+                if (rule.test.test(lower)) {
+                    return { text: pickRandom(rule.replies), label: rule.label };
+                }
+            }
+
+            // 2. Very short/low-effort messages
+            if (words.length <= 2 && !topic) {
+                const shortRoasts = {
+                    mild: [
+                        `Only "${raw}"? Give me a little more to work with.`,
+                        `Just "${raw}"? Come on, you can do better than that.`
+                    ],
+                    crispy: [
+                        `You typed "${raw}" and expected a whole show? That message is drier than plain toast.`,
+                        `Sending just "${raw}" is weak energy. Put some effort in.`
+                    ],
+                    savage: [
+                        `Just "${raw}"? Even your keyboard looks tired of carrying you.`,
+                        `You couldn't even write a full sentence. "${raw}" is giving zero effort.`
+                    ]
+                };
+                return { text: pickRandom(shortRoasts[intensity]), label: 'Effort Roast' };
+            }
+
+            // 3. Questions
+            if (raw.includes('?')) {
+                const qRoasts = {
+                    mild: [
+                        `Good question, though asking a roast bot that is pretty funny.`,
+                        `I could answer that, or you could just take a wild guess like usual.`
+                    ],
+                    crispy: [
+                        `You're asking a chatbot "${raw.slice(0, 36)}"? Think about it for two seconds.`,
+                        `If you have to ask me that, I'm worried about your common sense.`
+                    ],
+                    savage: [
+                        `Asking "${raw.slice(0, 36)}" out loud is brave when you already know the answer isn't flattering.`,
+                        `I'd answer that, but it sounds like you already lost the plot.`
+                    ]
+                };
+                return { text: pickRandom(qRoasts[intensity]), label: 'Question Roast' };
+            }
+
+            // 4. Tailored topic roast
+            if (topic) {
+                const topicRoasts = {
+                    mild: [
+                        `Honestly, your ${topic} sounds a little messy—maybe take a second look.`,
+                        `Bringing up your ${topic} takes real confidence. I respect the bravery.`
+                    ],
+                    crispy: [
+                        `Bragging about your ${topic} is wild when we both know it needs work.`,
+                        `Your ${topic} really isn't the flex you think it is.`
+                    ],
+                    savage: [
+                        `Your ${topic} isn't even mid—it's straight up disappointing.`,
+                        `I can't believe you brought up your ${topic} when that's the easiest target here.`
+                    ]
+                };
+                return { text: pickRandom(topicRoasts[intensity]), label: `Custom: ${topic}` };
+            }
+
+            // 5. Fallback general clapbacks by intensity
+            const general = {
+                mild: [
+                    "Nice try, I've heard scarier things from a sleepy puppy.",
+                    "That was cute. Want to try again with a real roast?",
+                    "I'll give you points for effort, even if that missed completely."
+                ],
+                crispy: [
+                    "That comeback took longer to read than it deserved.",
+                    "You really typed that out, smiled, and hit send anyway.",
+                    "Jealousy is a disease—get well soon."
+                ],
+                savage: [
+                    "That roast was so weak I forgot I was supposed to be offended.",
+                    "I'd insult you back, but it looks like you already embarrassed yourself.",
+                    "Return to sender—that comeback expired before you hit send."
+                ]
+            };
+            return { text: pickRandom(general[intensity]), label: `${intensityLabels[intensity]} Clapback` };
+        }
+
+        // Optional Live Gemini API call
+        async function fetchRoastFromGemini(userText) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(userApiKey)}`;
+            const prompt = `You are RoastBot, a witty comedy roast chatbot. Intensity: ${intensityLabels[currentIntensity]}. Reply with ONE short, simple, funny comeback (1-2 sentences max, plain everyday words) that directly responds to what the user said: "${userText}".`;
+
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: prompt }] }],
+                    generationConfig: { temperature: 0.9, maxOutputTokens: 80 }
+                })
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+            if (!reply) throw new Error('Empty response');
+            return reply;
+        }
+
+        // --- Core Actions ---
+        async function triggerRobotStart() {
+            if (isGenerating) return;
+            isGenerating = true;
+            sendBtn.disabled = true;
+
+            typingIndicator.classList.remove('hidden');
+            scrollToBottom();
+
+            try {
+                await new Promise(resolve => setTimeout(resolve, 420));
+                const list = STARTING_ROASTS[currentIntensity] || STARTING_ROASTS.crispy;
+                const replyText = pickRandom(list);
+                typingIndicator.classList.add('hidden');
+                appendMessage('model', replyText, `Opening Burn • ${intensityLabels[currentIntensity]}`);
+                chatHistory.push({ role: 'model', text: replyText });
+                lastBotRoast = replyText;
+            } finally {
+                typingIndicator.classList.add('hidden');
+                isGenerating = false;
+                sendBtn.disabled = false;
+                if (window.innerWidth > 640) userInput.focus();
+            }
+        }
+
+        async function handleSend(rawText) {
+            const text = (rawText || '').trim();
+            if (!text || isGenerating) return;
+
+            isGenerating = true;
+            sendBtn.disabled = true;
+            userInput.value = '';
+
+            appendMessage('user', text);
+            chatHistory.push({ role: 'user', text });
+
+            typingIndicator.classList.remove('hidden');
+            scrollToBottom();
+
+            try {
+                let replyText = '';
+                let badge = '';
+
+                if (userApiKey) {
+                    try {
+                        replyText = await fetchRoastFromGemini(text);
+                        badge = `Live AI • ${intensityLabels[currentIntensity]}`;
+                    } catch (err) {
+                        const local = buildDynamicRoast(text, currentIntensity);
+                        replyText = local.text;
+                        badge = `${local.label} • Fallback`;
+                    }
+                } else {
+                    await new Promise(resolve => setTimeout(resolve, 350));
+                    const local = buildDynamicRoast(text, currentIntensity);
+                    replyText = local.text;
+                    badge = `${local.label} • Instant Engine`;
+                }
+
+                typingIndicator.classList.add('hidden');
+                appendMessage('model', replyText, badge);
+                chatHistory.push({ role: 'model', text: replyText });
+                lastBotRoast = replyText;
+            } finally {
+                typingIndicator.classList.add('hidden');
+                isGenerating = false;
+                sendBtn.disabled = false;
+                if (window.innerWidth > 640) userInput.focus();
+            }
+        }
+
+        function clearChat() {
+            if (chatHistory.length === 0 && whoStarts === 'user') {
+                showToast('Chat is already clear!', 'fa-broom');
+                return;
+            }
+            chatHistory = [];
+            lastBotRoast = '';
+            messagesList.innerHTML = '';
+            welcomeBanner.classList.remove('hidden');
+            compactChips.classList.add('hidden');
+            showToast('Chat cleared!', 'fa-broom');
+            if (whoStarts === 'robot') {
+                triggerRobotStart();
+            }
+        }
+
+        function copyLastRoast() {
+            if (!lastBotRoast) {
+                showToast('No roast to copy yet!', 'fa-circle-info');
+                return;
+            }
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = lastBotRoast;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast('Copied last roast!', 'fa-check');
+            } catch (err) {
+                showToast('Could not copy text.', 'fa-triangle-exclamation');
+            }
+        }
+
+        // --- Event Listeners ---
+        chatForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            handleSend(userInput.value);
+        });
+
+        chipButtons.forEach(btn => {
+            btn.addEventListener('click', () => handleSend(btn.textContent));
+        });
+
+        intensityButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selected = btn.dataset.intensity;
+                currentIntensity = selected;
+                intensityLabel.textContent = intensityLabels[selected];
+
+                intensityButtons.forEach(b => {
+                    b.className = 'intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 text-stone-400 hover:text-stone-200';
+                });
+                btn.className = 'intensity-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-gradient-to-r from-orange-600/25 to-red-600/20 text-orange-300 border border-orange-500/40 shadow-sm';
+
+                showToast(`Heat set to ${intensityLabels[selected]}!`, selected === 'savage' ? 'fa-skull-crossbones' : 'fa-fire');
+            });
+        });
+
+        starterButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selected = btn.dataset.starter;
+                if (selected === whoStarts && selected === 'user') return;
+                whoStarts = selected;
+
+                starterButtons.forEach(b => {
+                    b.className = 'starter-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center justify-center gap-1.5 text-stone-400 hover:text-stone-200';
+                });
+                btn.className = 'starter-btn flex-1 sm:flex-none px-3 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center justify-center gap-1.5 bg-gradient-to-r from-orange-600/25 to-red-600/20 text-orange-300 border border-orange-500/40 shadow-sm';
+
+                if (selected === 'robot') {
+                    showToast('Robot Starts enabled! Incoming burn...', 'fa-robot');
+                    if (chatHistory.length === 0) triggerRobotStart();
+                } else {
+                    showToast('You start! Take your best shot.', 'fa-user');
+                }
+            });
+        });
+
+        copyBtn.addEventListener('click', copyLastRoast);
+        clearBtn.addEventListener('click', clearChat);
+
+        settingsBtn.addEventListener('click', () => {
+            apiKeyInput.value = userApiKey;
+            settingsModal.classList.remove('hidden');
+            settingsModal.classList.add('flex');
+        });
+        closeSettings.addEventListener('click', () => {
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('flex');
+        });
+        saveKeyBtn.addEventListener('click', () => {
+            userApiKey = apiKeyInput.value.trim();
+            if (userApiKey) {
+                localStorage.setItem('roastbot_gemini_key', userApiKey);
+                showToast('Gemini API key saved!', 'fa-check');
+            } else {
+                localStorage.removeItem('roastbot_gemini_key');
+                showToast('Using Instant Roast Engine.', 'fa-bolt');
+            }
+            updateEngineStatus();
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('flex');
+        });
+        clearKeyBtn.addEventListener('click', () => {
+            userApiKey = '';
+            apiKeyInput.value = '';
+            localStorage.removeItem('roastbot_gemini_key');
+            updateEngineStatus();
+            showToast('API key removed.', 'fa-trash');
+            settingsModal.classList.add('hidden');
+            settingsModal.classList.remove('flex');
+        });
+
+        // Init
+        updateEngineStatus();
+    </script>
+</body>
+</html>
